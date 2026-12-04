@@ -72,6 +72,10 @@ header button:hover{background:rgba(255,255,255,.32)}
 /* v1.8 - Call history chip: a call log entry is not a message bubble -
    it sits centred in the chat like WhatsApp/IMO, with a Call back button.
    Missed calls are red. */
+/* v1.9 - Delete Chat (personal chat, for me only): a long-press on a
+   personal chat in the list, or the Delete Chat button in that person's
+   profile, hides the chat from my list only. The other person's copy
+   is never touched; a new message re-opens it. */
 .callchip{align-self:center;max-width:88%;background:#eef6fd;border:1px solid #d6e9f7;border-radius:14px;padding:9px 14px;font-size:14px;color:#333;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06);margin:2px 0}
 .callchip.missed{background:#fdecea;border-color:#f5c6c6;color:#c62828}
 .callchip .cico{font-size:17px}
@@ -239,7 +243,7 @@ header button:hover{background:rgba(255,255,255,.32)}
     <h3>Privacy</h3>
     <p class="note">Bondhon Chat is a private chat for people you know. Only people who register in this app can see your messages. Nobody outside the group can join or read your chats.</p>
     <h3>About Bondhon Chat</h3>
-    <p class="note">Bondhon Chat v1.8 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
+    <p class="note">Bondhon Chat v1.9 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
     <div id="setMgmtWrap" class="hidden"><h3>Management</h3><button class="act" id="setMgmt">Open Management</button></div>
     <div style="margin-top:24px"><button class="act red" id="setLogout">Logout</button></div>
   </div>
@@ -387,7 +391,10 @@ function renderList(){
   $('groupItems').innerHTML = gh;
   // Personal section: every member. Tapping a name opens that 1-to-1 chat
   // (even with no messages yet - that is how a new personal chat starts).
+  // v1.9: a personal chat I deleted stays out of the list (server sends
+  // deletedDms) until a new message arrives in it.
   var dms = (chatList && chatList.dms) || [];
+  var deletedDms = (chatList && chatList.deletedDms) || [];
   var mh = '';
   var listed = {};
   dms.forEach(function(d){
@@ -397,16 +404,59 @@ function renderList(){
     mh += '<div class="item' + (chatId === d.chatId ? ' on' : '') + '" data-chat="' + d.chatId + '" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color || '#229ED9') + '">' + avatarHTML(u) + (d.online ? '<span class="dot"></span>' : '') + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + (d.lastMessage ? esc(lastPreview(d.lastMessage, false)) + ' · ' + fmtTime(d.lastMessage.createdAt) : (d.online ? 'Online' : 'Offline')) + '</span></div>' + (b ? '<span class="badge">' + b + '</span>' : '') + '</div>';
   });
   // Members without a DM row yet (e.g. before the first /api/chats load).
+  // A deleted personal chat must not come back through this fallback.
   users.forEach(function(u){
     if (u.id === me.id || u.blocked || listed[u.id]) return;
     var cid = dmId(u.id);
+    if (deletedDms.indexOf(cid) >= 0) return;
     var b = badgeFor(cid);
     mh += '<div class="item' + (chatId === cid ? ' on' : '') + '" data-chat="' + cid + '" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color || '#229ED9') + '">' + avatarHTML(u) + (isOnline(u.id) ? '<span class="dot"></span>' : '') + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + (isOnline(u.id) ? 'Online' : 'Offline') + '</span></div>' + (b ? '<span class="badge">' + b + '</span>' : '') + '</div>';
   });
   $('memberItems').innerHTML = mh || '<div style="padding:10px 14px;color:#888;font-size:13px">No one has joined yet. Ask people to register in this app.</div>';
   document.querySelectorAll('#groupItems .item, #memberItems .item').forEach(function(el){
-    el.onclick = function(){ openChat(el.getAttribute('data-chat')); };
+    el.onclick = function(){ if (el._lpFired) { el._lpFired = false; return; } openChat(el.getAttribute('data-chat')); };
+    // v1.9: long-press on a personal chat = Delete Chat (for me only).
+    // Groups are not affected - they keep Delete Group in their profile.
+    if (el.getAttribute('data-uid')) {
+      var lpTimer = null, lpStart = null;
+      el.addEventListener('pointerdown', function(e){
+        lpStart = { x: e.clientX, y: e.clientY };
+        lpTimer = setTimeout(function(){ lpTimer = null; el._lpFired = true; deleteDmChat(el.getAttribute('data-chat')); }, 650);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function(ev){
+        el.addEventListener(ev, function(){ if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } });
+      });
+      el.addEventListener('pointermove', function(e){
+        if (lpTimer && lpStart && (Math.abs(e.clientX - lpStart.x) > 12 || Math.abs(e.clientY - lpStart.y) > 12)) { clearTimeout(lpTimer); lpTimer = null; }
+      });
+      el.addEventListener('contextmenu', function(e){
+        // Android long-press also fires contextmenu; the confirm dialog
+        // is synchronous, so a second trigger right after it is ignored.
+        var now = Date.now();
+        if (now - (window._lastDmDelAt || 0) < 2000) { e.preventDefault(); return; }
+        e.preventDefault();
+        el._lpFired = true;
+        deleteDmChat(el.getAttribute('data-chat'));
+      });
+    }
   });
+}
+// ---- v1.9: Delete Chat (personal chat, for me only) ----
+function deleteDmChat(cid, name){
+  if (!cid || cid.indexOf('dm-') !== 0) return;
+  var now = Date.now();
+  if (now - (window._lastDmDelAt || 0) < 2000) return; // one confirm at a time
+  window._lastDmDelAt = now;
+  var who = name;
+  if (!who) { var u = users.find(function(x){ return dmId(x.id) === cid; }); who = u ? u.name : 'this chat'; }
+  if (!confirm('This chat and all its messages will be deleted from your phone. Are you sure?')) return;
+  api('/api/chats?chatId=' + encodeURIComponent(cid), 'DELETE').then(function(){
+    $('profileModal').classList.add('hidden');
+    if (chatId === cid) chatId = null;
+    showToast('Chat deleted');
+    lastChatListFetch = 0;
+    showList(); loadChatList();
+  }).catch(function(e){ alert(e.message); });
 }
 function loadChatList(){
   var now = Date.now();
@@ -900,12 +950,15 @@ function openProfile(uid){
   h += '<div class="line"><span class="' + (on ? 'on' : 'off') + '">' + (on ? '● Online' : '○ Offline') + '</span> · ' + esc(u.role === 'owner' ? 'Owner' : 'Member') + '</div>';
   h += contactLines(u);
   if (u.id === me.id) h += '<div><button class="btn-blue" id="profEdit">Edit Profile</button><button class="btn-grey" id="profClose">Close</button></div>';
-  else h += '<div><button class="btn-blue" id="profMsg">Message</button><button class="btn-grey" id="profClose">Close</button></div>';
+  // v1.9: Delete Chat for this personal chat (for me only - the other
+  // person's history is never touched).
+  else h += '<div><button class="btn-blue" id="profMsg">Message</button><button class="btn-grey" id="profClose">Close</button></div><div style="margin-top:10px"><button class="btn-red" id="profDelChat">Delete Chat</button></div>';
   $('profileCard').innerHTML = h;
   $('profileModal').classList.remove('hidden');
   $('profClose').onclick = function(){ $('profileModal').classList.add('hidden'); };
   var pe = $('profEdit'); if (pe) pe.onclick = function(){ $('profileModal').classList.add('hidden'); openSettings(); };
   var pm = $('profMsg'); if (pm) pm.onclick = function(){ $('profileModal').classList.add('hidden'); openChat(dmId(u.id)); };
+  var pd = $('profDelChat'); if (pd) pd.onclick = function(){ deleteDmChat(dmId(u.id), u.name); };
 }
 function openGroupProfile(){
   var g = (chatList && chatList.groups || []).find(function(x){ return x.chatId === chatId; });

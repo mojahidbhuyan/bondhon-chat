@@ -1,4 +1,4 @@
-import { loadUsers, loadMeta, saveMeta, loadPresence, savePresence, loadChatRaw, updateChatDoc, publicUser, storeMode, loadCall, listCalls, findGroup, isGroupMember } from '@/lib/store';
+import { loadUsers, loadMeta, saveMeta, loadPresence, savePresence, loadChatRaw, updateChatDoc, publicUser, storeMode, loadCall, listCalls, findGroup, isGroupMember, dmHideTs } from '@/lib/store';
 import { json, requireAuth } from '@/lib/auth';
 
 // Main polling endpoint. Loads run in parallel (was 8 sequential Neon
@@ -20,6 +20,10 @@ export async function POST(req) {
     pair ? loadCall(pair) : Promise.resolve(null),
   ]);
   const chat = raw.data || { messages: [] };
+  // v1.9: a DM I deleted shows only what arrived after the delete, to
+  // me only. The other person's copy is untouched.
+  const hideTs = pair ? await dmHideTs(user.id, cid) : 0;
+  const visibleMsgs = hideTs ? chat.messages.filter(m => m.createdAt > hideTs) : chat.messages;
   // Group deleted, or the user was removed from it: the phone is told
   // plainly (deleted / notMember) so it can leave the chat instead of
   // staring at a stale, empty screen. No delivered ticks are written
@@ -40,7 +44,7 @@ export async function POST(req) {
     return json({ user: { id: user.id, name: user.name, role: user.role }, storeMode, groupName: meta.groupName, messages: [], total: 0, presence, typing: {}, deleted: groupGone === 'deleted', notMember: groupGone === 'notMember' });
   }
   // Delivered ticks via CAS (best-effort, runs alongside the reply).
-  const needsMark = chat.messages.some(m => m.senderId !== user.id && !m.deleted && !(m.deliveredTo || []).includes(user.id));
+  const needsMark = visibleMsgs.some(m => m.senderId !== user.id && !m.deleted && !(m.deliveredTo || []).includes(user.id));
   if (needsMark) {
     updateChatDoc(cid, (c) => {
       let ch = false;
@@ -54,7 +58,7 @@ export async function POST(req) {
   }
   // v1.2 is English-only and renamed to Bondhon Chat: migrate old group names once.
   if (meta.groupName === 'মোজাহিদ পরিবার' || meta.groupName === 'Mojahid Family' || meta.groupName === 'Bondhon Family') { meta.groupName = 'Bondhon Group'; saveMeta(meta).catch(() => {}); }
-  const out = { user: { id: user.id, name: user.name, role: user.role }, storeMode, groupName: meta.groupName, messages: chat.messages.slice(-200), total: chat.messages.length, presence, typing: {} };
+  const out = { user: { id: user.id, name: user.name, role: user.role }, storeMode, groupName: meta.groupName, messages: visibleMsgs.slice(-200), total: visibleMsgs.length, presence, typing: {} };
   for (const [uid, p] of Object.entries(presence)) {
     if (uid !== user.id && p.typingChatId === cid && Date.now() - (p.typingAt || 0) < 6000) out.typing[uid] = p;
   }

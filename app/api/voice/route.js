@@ -1,4 +1,4 @@
-import { updateChatDoc, newId, noteLatest, putMedia, deleteDoc, loadMeta, loadUsers, findGroup, isGroupMember } from '@/lib/store';
+import { updateChatDoc, newId, noteLatest, putMedia, deleteDoc, loadMeta, loadUsers, findGroup, isGroupMember, unhideDmForUser } from '@/lib/store';
 import { json, requireAuth } from '@/lib/auth';
 import { notifyUsers } from '@/lib/push';
 
@@ -48,6 +48,8 @@ export async function POST(req) {
     if (audioOk) deleteDoc('fc-audio-' + audioId).catch(() => {});
     return json({ error: 'Could not send the audio. Please try again.' }, 500);
   }
+  // v1.9: sending a voice message in a DM I deleted re-opens it for me.
+  if (cid.startsWith('dm-')) { try { await unhideDmForUser(user.id, cid); } catch {} }
   noteLatest(msg);
   await notifyUsers({ chatId: cid, fromUserId: user.id, title: user.name, body: 'Voice message (' + dur + 's)', kind: 'voice', messageId: msg.id });
   return json({ message: msg }, 201);

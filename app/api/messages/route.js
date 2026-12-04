@@ -1,4 +1,4 @@
-import { updateChatDoc, loadChat, newId, noteLatest, loadMeta, loadUsers, findGroup, isGroupMember } from '@/lib/store';
+import { updateChatDoc, loadChat, newId, noteLatest, loadMeta, loadUsers, findGroup, isGroupMember, dmHideTs, unhideDmForUser } from '@/lib/store';
 import { json, requireAuth } from '@/lib/auth';
 import { notifyUsers } from '@/lib/push';
 
@@ -29,6 +29,8 @@ export async function POST(req) {
   // write does not land, the phone is told to try again.
   const res = await updateChatDoc(cid, (chat) => { chat.messages.push(msg); return true; });
   if (!res.ok) return json({ error: 'Could not send. Please try again.' }, 500);
+  // v1.9: sending in a DM I deleted re-opens the chat for me.
+  if (cid.startsWith('dm-')) { try { await unhideDmForUser(user.id, cid); } catch {} }
   noteLatest(msg);
   await notifyUsers({ chatId: cid, fromUserId: user.id, title: user.name, body: msg.text, kind: 'text', messageId: msg.id });
   return json({ message: msg }, 201);
@@ -44,9 +46,12 @@ export async function GET(req) {
   const before = Number(searchParams.get('before') || 0);
   const limit = Math.min(100, Number(searchParams.get('limit') || 50));
   const chat = await loadChat(cid);
-  let list = chat.messages;
+  // v1.9: messages up to the moment I deleted this DM stay hidden from
+  // me only; anything newer (or a chat I never deleted) shows as usual.
+  const hideTs = cid.startsWith('dm-') ? await dmHideTs(user.id, cid) : 0;
+  let list = chat.messages.filter(m => !hideTs || m.createdAt > hideTs);
   if (before) list = list.filter(m => m.createdAt < before);
-  return json({ messages: list.slice(-limit), total: chat.messages.length });
+  return json({ messages: list.slice(-limit), total: list.length });
 }
 
 export async function DELETE(req) {
