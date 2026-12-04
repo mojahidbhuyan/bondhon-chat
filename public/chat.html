@@ -181,12 +181,12 @@ header button:hover{background:rgba(255,255,255,.32)}
       <h1>Bondhon Chat</h1>
       <p class="sub">Private chat for people you know</p>
       <div class="tabs"><button id="tabLogin" class="on">Log In</button><button id="tabReg">Create Account</button></div>
-      <div id="regNameWrap" class="hidden"><input id="inName" placeholder="e.g. Mojahid"></div>
-      <input id="inLogin" placeholder="e.g. mojahid@gmail.com or 018XXXXXXXX" autocomplete="username">
-      <input id="inPass" type="password" placeholder="e.g. 12345678" autocomplete="current-password">
+      <div id="regNameWrap" class="hidden"><input id="inName" placeholder="Your Name"></div>
+      <input id="inLogin" placeholder="Email or phone no" autocomplete="username">
+      <input id="inPass" type="password" placeholder="Password" autocomplete="current-password">
       <button class="go" id="btnGo">Log In</button>
       <div class="err" id="authErr"></div>
-      <div id="srvStatus" style="text-align:center;font-size:12px;color:#888;min-height:16px">Connecting to server...</div>
+      <div id="srvStatus" class="hidden" style="text-align:center;font-size:12px;color:#888;min-height:16px">Connecting to server...</div>
       <div id="forgotWrap" style="text-align:center;margin-top:8px"><a href="#" id="lnkForgot" style="color:#229ED9;font-size:15px;font-weight:600;text-decoration:none">Forgot Password?</a></div>
       <div id="recoveryBox" class="hidden" style="margin-top:12px">
         <p style="font-size:13px;color:#666;text-align:center;margin-bottom:10px;line-height:1.6">Enter the email or phone number you registered with. Your request will go to the Owner, who will give you a new temporary password.</p>
@@ -946,7 +946,7 @@ function openGroupProfile(){
       var uid = b.getAttribute('data-grpremove');
       var u = users.find(function(x){ return x.id === uid; });
       if (!confirm('Remove ' + (u ? u.name : 'this member') + ' from this group? They will no longer see the group or its messages.')) return;
-      api('/api/groups', 'POST', { action: 'removeMember', chatId: chatId, userId: uid }).then(function(){ refreshGroupProfile(); }).catch(function(e){ alert(e.message); });
+      api('/api/groups', 'POST', { action: 'removeMember', chatId: chatId, userId: uid }).then(function(){ showToast('Member removed from the group'); lastChatListFetch = 0; loadChatList(); refreshGroupProfile(); }).catch(function(e){ alert(e.message); });
     };
   });
   var ab = $('grpAddBtn');
@@ -1147,7 +1147,7 @@ function showAdmin(){
         }
         if (act === 'grpRemove') {
           if (!confirm('Remove this member from the group? They will no longer see the group or its messages.')) return;
-          api('/api/groups', 'POST', { action: 'removeMember', chatId: el.getAttribute('data-gid'), userId: id }).then(showAdmin).catch(function(e){ alert(e.message); });
+          api('/api/groups', 'POST', { action: 'removeMember', chatId: el.getAttribute('data-gid'), userId: id }).then(function(){ showToast('Member removed from the group'); showAdmin(); }).catch(function(e){ alert(e.message); });
           return;
         }
         if (act === 'grpAdd') {
