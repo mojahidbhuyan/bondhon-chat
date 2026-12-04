@@ -69,6 +69,16 @@ header button:hover{background:rgba(255,255,255,.32)}
 .msg .del{font-size:12px;color:#999;cursor:pointer;float:right;margin-left:6px}
 .msg.deleted{font-style:italic;color:#999;background:#f0f0f0}
 .msg.pending{opacity:.65}
+/* v1.8 - Call history chip: a call log entry is not a message bubble -
+   it sits centred in the chat like WhatsApp/IMO, with a Call back button.
+   Missed calls are red. */
+.callchip{align-self:center;max-width:88%;background:#eef6fd;border:1px solid #d6e9f7;border-radius:14px;padding:9px 14px;font-size:14px;color:#333;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06);margin:2px 0}
+.callchip.missed{background:#fdecea;border-color:#f5c6c6;color:#c62828}
+.callchip .cico{font-size:17px}
+.callchip .ct{font-weight:600}
+.callchip .cb{margin-top:7px;border:0;border-radius:18px;padding:7px 16px;font-size:14px;font-weight:600;cursor:pointer;background:#229ED9;color:#fff}
+.callchip .ctm{font-size:11px;color:#888;margin-top:4px}
+.callchip.missed .ctm{color:#d98a8a}
 #typing{padding:2px 16px;font-size:13px;color:#229ED9;min-height:20px}
 #composer{padding:12px 12px calc(20px + env(safe-area-inset-bottom,0px));background:#fff;display:flex;gap:8px;align-items:flex-end;border-top:1px solid #ececec}
 #composer textarea{flex:1;border:1px solid #e0e0e0;border-radius:22px;padding:11px 16px;font-size:16px;resize:none;font-family:inherit;max-height:90px;background:#f7f8fa}
@@ -160,8 +170,8 @@ header button:hover{background:rgba(255,255,255,.32)}
 <div id="app">
 <header>
   <div class="logo"><img src="icon-96.png" alt="Bondhon Chat"></div>
-  <div class="t"><b>Bondhon Chat</b><span id="hdrSub">Private chat for people you know</span></div>
-  <button id="btnSettings" class="hidden">⚙️ Settings</button>
+  <div class="t"><b>Bondhon Chat</b></div>
+  <button id="btnSettings" class="hidden" title="Settings" aria-label="Settings">⚙️</button>
   <button id="btnLogout" class="hidden">Logout</button>
 </header>
 <div id="views">
@@ -229,7 +239,7 @@ header button:hover{background:rgba(255,255,255,.32)}
     <h3>Privacy</h3>
     <p class="note">Bondhon Chat is a private chat for people you know. Only people who register in this app can see your messages. Nobody outside the group can join or read your chats.</p>
     <h3>About Bondhon Chat</h3>
-    <p class="note">Bondhon Chat v1.7 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
+    <p class="note">Bondhon Chat v1.8 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
     <div id="setMgmtWrap" class="hidden"><h3>Management</h3><button class="act" id="setMgmt">Open Management</button></div>
     <div style="margin-top:24px"><button class="act red" id="setLogout">Logout</button></div>
   </div>
@@ -362,7 +372,7 @@ function ticks(m){
 }
 function lastPreview(last, isGrp){
   if (!last) return 'No messages yet';
-  var txt = last.kind === 'voice' ? '🎤 Voice message' : (last.text || '');
+  var txt = last.kind === 'voice' ? '🔊 Voice message' : (last.text || '');
   if (isGrp && last.senderName) txt = last.senderName + ': ' + txt;
   return txt.length > 42 ? txt.slice(0, 42) + '…' : txt;
 }
@@ -469,6 +479,25 @@ function voiceHTML(m){
   return '<div class="vmsg"><button class="vplay" data-audio="'+esc(m.audioId||'')+'" data-mid="'+m.id+'">▶</button><span class="vdur">'+fmtDur(m.duration)+'</span><div class="vbars">'+voiceBars()+'</div></div>';
 }
 function voiceBars(){ var h=''; var hs=[10,18,8,20,14,22,9,16,12,20,8,14]; for(var i=0;i<hs.length;i++) h+='<i style="height:'+hs[i]+'px"></i>'; return h; }
+// ---- v1.8 Call history: a call-log entry (kind 'call') renders as a
+// centred chip, not a message bubble. Outgoing vs incoming wording and
+// the red "Missed" style depend on who is looking at it.
+function callLabel(m, out){
+  var isVoice = m.callKind !== 'video';
+  var kindWord = isVoice ? 'Voice call' : 'Video call';
+  if (m.callStatus === 'answered') return (out ? 'Outgoing ' : 'Incoming ') + kindWord + (m.durationSec > 0 ? ' • ' + fmtDur(m.durationSec) : '');
+  if (m.callStatus === 'declined') return out ? kindWord + ' • Declined' : 'Missed ' + kindWord.toLowerCase();
+  return out ? kindWord + ' • No answer' : 'Missed ' + kindWord.toLowerCase();
+}
+function callChipHTML(m, out){
+  var missed = m.callStatus !== 'answered';
+  var icon = m.callKind === 'video' ? '📹' : '📞';
+  var who = isGroup(chatId) ? '<div style="font-size:12px;color:#666">' + esc(m.senderName) + '</div>' : '';
+  // Calls are 1-to-1, so a chip only ever appears in a DM - the Call back
+  // button calls the other person in this chat.
+  var cb = isGroup(chatId) ? '' : '<button class="cb" data-callback="' + m.id + '" data-kind="' + (m.callKind || 'voice') + '">Call back</button>';
+  return '<div class="callchip' + (missed ? ' missed' : '') + '">' + who + '<div><span class="cico">' + icon + '</span> <span class="ct">' + esc(callLabel(m, out)) + '</span></div>' + cb + '<div class="ctm">' + fmtTime(m.createdAt) + '</div></div>';
+}
 function renderMsgs(){
   var box = $('msgs');
   // Home (chat list) on a wide screen: the chat pane shows an empty state
@@ -501,6 +530,8 @@ function renderMsgs(){
     var pend = m.pending ? ' pending' : '';
     if (m.deleted) {
       h += '<div class="msg ' + (out ? 'out' : 'in') + ' deleted">This message was deleted<span class="tm">' + fmtTime(m.createdAt) + '</span></div>';
+    } else if (m.kind === 'call') {
+      h += callChipHTML(m, out);
     } else if (m.kind === 'voice') {
       h += '<div class="msg ' + (out ? 'out' : 'in') + pend + '">' + (isGroup(chatId) && !out ? '<div class="who" style="color:' + color + '">' + esc(m.senderName) + '</div>' : '') + voiceHTML(m) + (out ? '<span class="del" data-del="' + m.id + '" title="Delete">✕</span>' : '') + '<span class="tm">' + fmtTime(m.createdAt) + ticks(m) + '</span></div>';
     } else {
@@ -521,6 +552,7 @@ function renderMsgs(){
     if (m && m.failed && m._blob) { ev.stopPropagation(); var blob = m._blob, dur = m.duration; messages = messages.filter(function(x){ return x.id !== m.id; }); renderMsgs(); sendVoice(blob, dur); return; }
     playVoice(el);
   }; });
+  document.querySelectorAll('[data-callback]').forEach(function(el){ el.onclick = function(){ startCall(el.getAttribute('data-kind') === 'video' ? 'video' : 'voice'); }; });
   var peer = isGroup(chatId) ? null : users.find(function(x){ return dmId(x.id) === chatId; });
   var av = $('chatAv');
   if (peer) { var p = photoUrl(peer); av.innerHTML = p ? '<img src="'+p+'" alt="">' : esc(peer.name.charAt(0)); av.style.background = peer.color || '#229ED9'; }
@@ -566,7 +598,6 @@ function pollNow(){
         clearTimeout(seenTimer); seenTimer = setTimeout(markSeen, 800);
       }
     }
-    $('hdrSub').textContent = groupName + ' - ' + users.length + ' people';
     if (d.call) handleCallSignal(d.call);
   }).catch(function(e){
     if (e.message && e.message.indexOf('log in') >= 0) logout();
@@ -694,7 +725,7 @@ function setupPush(){
 function notifyMessage(u){
   if (!notifOn()) return;
   var title = u.senderName;
-  var text = u.kind === 'voice' ? '🎤 Voice message (' + fmtDur(u.duration) + ')' : u.text;
+  var text = u.kind === 'voice' ? '🔊 Voice message (' + fmtDur(u.duration) + ')' : u.text;
   var sender = users.find(function(x){ return x.id === u.senderId; });
   playTing();
   showNotifBanner(title, text, u.chatId, sender);
@@ -1097,7 +1128,7 @@ function showAdmin(){
     h += '</table>';
     h += '<h3>All messages (' + d.totalMessages + ' - history is permanent)</h3><table><tr><th>Time</th><th>Chat</th><th>Name</th><th>Message</th><th></th></tr>';
     d.messages.forEach(function(m){
-      var txt = m.deleted ? '<i>Deleted</i>' : (m.kind === 'voice' ? '🎤 Voice message (' + fmtDur(m.duration) + ')' : esc(m.text));
+      var txt = m.deleted ? '<i>Deleted</i>' : (m.kind === 'voice' ? '🔊 Voice message (' + fmtDur(m.duration) + ')' : esc(m.text));
       h += '<tr><td>' + new Date(m.createdAt).toLocaleString('en-GB') + '</td><td>' + esc(m.chatId) + '</td><td>' + esc(m.senderName) + '</td><td>' + txt + '</td><td>' + (m.deleted ? '' : '<button class="btn-red" data-act="delmsg" data-id="' + m.id + '" data-chat="' + m.chatId + '">Delete</button>') + '</td></tr>';
     });
     h += '</table><h3>Login history</h3><table><tr><th>Time</th><th>Name</th><th>Email/Phone</th><th>Type</th></tr>';
@@ -1405,6 +1436,9 @@ function attachRemote(stream){
 function startCallTimer(){
   if (!call) return;
   var t0 = Date.now();
+  // v1.8: when the call is answered, remember when - endCall() uses this
+  // to report the call duration for the call-history entry.
+  if (!call.answeredAt) call.answeredAt = t0;
   if (call.timer) clearInterval(call.timer);
   call.timer = setInterval(function(){ if (!call) return; var s = Math.floor((Date.now() - t0) / 1000); $('callTimer').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }, 1000);
 }
@@ -1482,8 +1516,11 @@ function endCall(silent, msg){
     try{ if (call.stream) call.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
     var wasActive = (call.state === 'in-call' || call.state === 'calling');
     var pid = call.peerId;
+    // v1.8: how long the call lasted (0 when it was never answered) - the
+    // server writes it into the call-history entry in the chat.
+    var durSec = call.answeredAt ? Math.max(0, Math.round((Date.now() - call.answeredAt) / 1000)) : 0;
     call = null;
-    if (!silent && wasActive && pid) api('/api/call', 'POST', { action: 'end', toUserId: pid }).catch(function(){});
+    if (!silent && wasActive && pid) api('/api/call', 'POST', { action: 'end', toUserId: pid, durationSec: durSec }).catch(function(){});
   }
   hideCallUI();
   if (msg) showToast(msg);
