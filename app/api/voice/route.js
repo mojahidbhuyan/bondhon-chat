@@ -1,4 +1,4 @@
-import { updateChatDoc, newId, noteLatest, putMedia, deleteDoc } from '@/lib/store';
+import { updateChatDoc, newId, noteLatest, putMedia, deleteDoc, loadMeta, loadUsers, findGroup, isGroupMember } from '@/lib/store';
 import { json, requireAuth } from '@/lib/auth';
 import { notifyUsers } from '@/lib/push';
 
@@ -27,6 +27,13 @@ export async function POST(req) {
   const type = (typeof mime === 'string' && mime.startsWith('audio/')) ? mime.split(';')[0] : 'audio/webm';
   const audioId = newId('a');
   const cid = chatId || 'group';
+  // Only a group's members may send voice messages in it.
+  if (!cid.startsWith('dm-')) {
+    const [meta, db] = await Promise.all([loadMeta(), loadUsers()]);
+    const g = findGroup(meta, cid);
+    if (!g || g.deleted) return json({ error: 'Group not found' }, 404);
+    if (!isGroupMember(g, user.id, db.users.map(u => u.id))) return json({ error: 'You are not a member of this group' }, 403);
+  }
   const msg = { id: newId('m'), chatId: cid, senderId: user.id, senderName: user.name, kind: 'voice', audioId, duration: dur, text: '', createdAt: Date.now(), deleted: false, deliveredTo: [], seenBy: {}, seenAt: {} };
   // Save the audio and append the message at the same time, and check the
   // write really landed. If it did not, the audio is deleted again so no

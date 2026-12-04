@@ -1,4 +1,4 @@
-import { loadUsers, saveUsers, loadMeta, saveMeta, loadChat, saveChat, listChatIds, publicUser } from '@/lib/store';
+import { loadUsers, saveUsers, loadMeta, saveMeta, loadChat, saveChat, listChatIds, publicUser, groupMembers, findGroup } from '@/lib/store';
 import { json, requireAuth, hashPassword } from '@/lib/auth';
 import crypto from 'crypto';
 
@@ -21,7 +21,13 @@ export async function GET(req) {
   for (const cid of ids) { const c = await loadChat(cid); allMessages.push(...c.messages); }
   allMessages.sort((a, b) => b.createdAt - a.createdAt);
   const recoveries = (db.recoveries || []).filter(r => r.status === 'pending').sort((a, b) => b.createdAt - a.createdAt);
-  return json({ users: db.users.map(publicUser), logins: (db.logins || []).slice(-200).reverse(), groupName: meta.groupName, messages: allMessages.slice(0, 200), totalMessages: allMessages.length, recoveries: recoveries.map(r => ({ id: r.id, userId: r.userId, name: r.name, login: r.login, createdAt: r.createdAt })) });
+  const allIds = db.users.map(u => u.id);
+  const builtin = findGroup(meta, 'group');
+  const groups = [
+    ...(builtin && !builtin.deleted ? [{ id: 'group', chatId: 'group', name: meta.groupName, builtin: true, members: groupMembers(builtin, allIds), createdBy: null }] : []),
+    ...((meta.groups || []).map(g => ({ ...g, builtin: false, members: groupMembers(g, allIds) }))),
+  ];
+  return json({ users: db.users.map(publicUser), logins: (db.logins || []).slice(-200).reverse(), groupName: meta.groupName, groups, messages: allMessages.slice(0, 200), totalMessages: allMessages.length, recoveries: recoveries.map(r => ({ id: r.id, userId: r.userId, name: r.name, login: r.login, createdAt: r.createdAt })) });
 }
 
 export async function POST(req) {

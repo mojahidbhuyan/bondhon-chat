@@ -75,6 +75,7 @@ header button:hover{background:rgba(255,255,255,.32)}
 #composer button{border:0;background:#229ED9;color:#fff;width:46px;height:46px;border-radius:50%;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(34,158,217,.35)}
 #composer button:hover{background:#1b8ac4}
 #btnVoiceMsg{background:#f0f0f0!important;color:#333!important}
+#btnEmoji{background:#f0f0f0!important;color:#333!important}
 #btnVoiceMsg.rec{background:#f44336!important;color:#fff!important;animation:pulse 1s infinite}
 @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
 #recBar{padding:10px 12px calc(18px + env(safe-area-inset-bottom,0px));background:#fff;display:flex;gap:10px;align-items:center;border-top:1px solid #eee}
@@ -193,9 +194,9 @@ header button:hover{background:rgba(255,255,255,.32)}
       <div id="chatHead"><button id="btnBackChat" title="Back to chats" aria-label="Back to chats">←</button><div class="av" id="chatAv">👨‍👩‍👧‍👦</div><div style="flex:1;min-width:0"><b id="chatTitle">Bondhon Group</b><span id="chatStatus"></span></div><span id="callBtns" class="hidden"><button id="btnVoiceCall" title="Voice call" aria-label="Voice call"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button><button id="btnVideoCall" title="Video call" aria-label="Video call"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></button></span></div>
       <div id="msgs"></div>
       <div id="typing"></div>
-      <div id="emojis"></div>
+      <div id="emojis" class="hidden"></div>
       <div id="recBar" class="hidden"><span class="dot2"></span><span id="recText">Recording 0:00</span><button id="recCancel">Cancel</button><button id="recSend">Send</button></div>
-      <div id="composer"><button id="btnVoiceMsg" title="Hold to record a voice message" aria-label="Voice message"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button><textarea id="inMsg" rows="1" placeholder="Write a message..."></textarea><button id="btnSend" title="Send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
+      <div id="composer"><button id="btnEmoji" title="Emoji" aria-label="Emoji">😊</button><button id="btnVoiceMsg" title="Hold to record a voice message" aria-label="Voice message"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button><textarea id="inMsg" rows="1" placeholder="Write a message..."></textarea><button id="btnSend" title="Send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
     </div>
   </div>
   <div id="admin" class="hidden"></div>
@@ -228,7 +229,7 @@ header button:hover{background:rgba(255,255,255,.32)}
     <h3>Privacy</h3>
     <p class="note">Bondhon Chat is a private chat for people you know. Only people who register in this app can see your messages. Nobody outside the group can join or read your chats.</p>
     <h3>About Bondhon Chat</h3>
-    <p class="note">Bondhon Chat v1.5 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
+    <p class="note">Bondhon Chat v1.6 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
     <div id="setMgmtWrap" class="hidden"><h3>Management</h3><button class="act" id="setMgmt">Open Management</button></div>
     <div style="margin-top:24px"><button class="act red" id="setLogout">Logout</button></div>
   </div>
@@ -419,12 +420,18 @@ function renderView(){
 }
 function showList(fromPop){
   view = 'list';
+  emojiOpen = false;
   if (typeof cancelRec === 'function') cancelRec();
   renderView(); renderList(); renderMsgs();
   if (!fromPop && window.history && window.history.state && window.history.state.view === 'chat') { try { history.back(); } catch(e){} }
 }
 function openChat(cid, fromPop){
   if (!cid) return;
+  // A fresh chat must never open with a recording or the emoji panel:
+  // stop any stale recording and close the emoji bar.
+  if (typeof cancelRec === 'function') cancelRec();
+  emojiOpen = false;
+  lastChatOpenedAt = Date.now();
   chatId = cid; view = 'chat'; messages = []; lastMsgKey = '';
   updateCallBtns();
   unread[cid] = 0; localStorage.setItem('fc_unread', JSON.stringify(unread));
@@ -467,9 +474,14 @@ function renderMsgs(){
   // Home (chat list) on a wide screen: the chat pane shows an empty state
   // instead of a chat. The composer stays hidden until a chat opens.
   var composerHidden = !chatId;
-  $('composer').classList.toggle('hidden', composerHidden);
-  $('emojis').classList.toggle('hidden', composerHidden);
-  $('recBar').classList.toggle('hidden', composerHidden);
+  // The emoji bar and the recording bar are NEVER auto-shown on chat open.
+  // Emoji bar: only when the user taps the emoji button (emojiOpen).
+  // Recording bar: only while a recording is actually in progress (rec).
+  // The composer also stays hidden while recording, so a poll refresh
+  // can never pop the composer back over the recording bar.
+  $('composer').classList.toggle('hidden', composerHidden || !!rec);
+  $('emojis').classList.toggle('hidden', composerHidden || !emojiOpen);
+  $('recBar').classList.toggle('hidden', !rec);
   if (!chatId) {
     box.innerHTML = '<div style="text-align:center;color:#888;margin-top:60px;line-height:1.8"><div style="font-size:44px">💬</div><b style="font-size:17px;color:#555">Bondhon Chat</b><br>Select a chat from the list to start messaging.<br>Tap a name under Personal, or Bondhon Group.</div>';
     $('chatTitle').textContent = 'Bondhon Chat';
@@ -536,6 +548,12 @@ function pollNow(){
     groupName = d.groupName || groupName;
     presence = d.presence || {};
     if (d.users) users = d.users;
+    // This group was deleted, or I was removed from it: leave the chat
+    // instead of staring at a stale, empty screen.
+    if ((d.deleted || d.notMember) && view === 'chat') {
+      showToast(d.deleted ? 'This group was deleted.' : 'You are no longer a member of this group.');
+      showList(); return;
+    }
     if (view === 'list') { loadChatList(); renderList(); }
     else {
       var newMsgs = d.messages || [];
@@ -730,22 +748,61 @@ function logout(){
   api('/api/auth/logout', 'POST', {}).catch(function(){});
   stopPolling(); if (updatesTimer) clearInterval(updatesTimer); location.reload();
 }
+// Log In / Create Account: never hangs on "Please wait...".
+// - authBusy blocks double submits (button tap + Enter key both call here).
+// - A status line under the button shows what is happening while Neon
+//   wakes up, so it never LOOKS stuck: "Waking up server..." then
+//   "Still trying...". The api() call itself retries once on a network
+//   failure (15s per attempt for auth).
+// - A 45s watchdog always ends the attempt, even if fetch + AbortController
+//   misbehave in this WebView and the request never settles: the button
+//   comes back and the user can tap Log In again. A late success still
+//   logs the user in (the .then below runs whenever it resolves).
+var authBusy = false, authSeq = 0;
 function doAuth(isReg){
+  if (authBusy) return;
+  var mySeq = ++authSeq;
   var name = $('inName').value.trim(), login = $('inLogin').value.trim(), pass = $('inPass').value;
   $('authErr').textContent = '';
   if (isReg && !name) { $('authErr').textContent = 'Enter your name'; return; }
   if (!login || !pass) { $('authErr').textContent = 'Enter your email/phone and password'; return; }
+  authBusy = true;
+  var statusEl = $('srvStatus');
+  var startAt = Date.now();
   $('btnGo').textContent = 'Please wait...'; $('btnGo').disabled = true;
-  api(isReg ? '/api/auth/register' : '/api/auth/login', 'POST', { name: name, login: login, password: pass }).then(function(d){
+  if (statusEl) statusEl.textContent = 'Contacting server...';
+  var authStatusTimer = setInterval(function(){
+    var s = Math.floor((Date.now() - startAt) / 1000);
+    if (s >= 8 && s < 20) { $('btnGo').textContent = 'Waking up server...'; if (statusEl) statusEl.textContent = 'Server is waking up - please wait a few seconds...'; }
+    else if (s >= 20) { $('btnGo').textContent = 'Still trying...'; if (statusEl) statusEl.textContent = 'Still trying - the server is slow to wake up...'; }
+  }, 1000);
+  var authWatchdog = setTimeout(function(){
+    if (!authBusy || mySeq !== authSeq) return;
+    authBusy = false;
+    clearInterval(authStatusTimer);
+    $('authErr').textContent = 'Server is taking too long. Please tap Log In to try again.';
+    $('btnGo').textContent = isReg ? 'Create Account' : 'Log In'; $('btnGo').disabled = false;
+    if (statusEl) statusEl.textContent = 'Server did not respond - tap Log In to retry.';
+  }, 45000);
+  api(isReg ? '/api/auth/register' : '/api/auth/login', 'POST', { name: name, login: login, password: pass }, { timeoutMs: 15000 }).then(function(d){
     token = d.token; localStorage.setItem('fc_token', token); me = d.user;
     if (d.isOwner) alert('You are the Owner/Admin. Now the rest of the group can register on their own phones.');
     setupLocalNotif(); setupPush();
     if (location.hash === '#management') { showAdmin(); } else { showMain(); }
   }).catch(function(e){
+    if (mySeq !== authSeq) return;
     var m = e.message || '';
     if (/already exists/i.test(m)) m = 'An account with this email/phone already exists. Please tap Log In instead.';
     $('authErr').textContent = m;
-  }).finally(function(){ $('btnGo').textContent = isReg ? 'Create Account' : 'Log In'; $('btnGo').disabled = false; });
+    if (statusEl) statusEl.textContent = 'Could not reach the server - tap Log In to retry.';
+  }).finally(function(){
+    clearTimeout(authWatchdog); clearInterval(authStatusTimer);
+    // Only the latest attempt owns the button: a stale attempt finishing
+    // after a retry must not re-enable the button mid-retry.
+    if (mySeq !== authSeq) return;
+    authBusy = false;
+    $('btnGo').textContent = isReg ? 'Create Account' : 'Log In'; $('btnGo').disabled = false;
+  });
 }
 var isRegMode = false;
 function setMode(reg){
@@ -804,20 +861,65 @@ function openProfile(uid){
   var pm = $('profMsg'); if (pm) pm.onclick = function(){ $('profileModal').classList.add('hidden'); openChat(dmId(u.id)); };
 }
 function openGroupProfile(){
+  var g = (chatList && chatList.groups || []).find(function(x){ return x.chatId === chatId; });
+  // Only this group's members are listed (not everyone in the app).
+  var memberIds = g && g.members ? g.members : users.map(function(u){ return u.id; });
+  var members = users.filter(function(u){ return memberIds.indexOf(u.id) >= 0; });
+  var isOwner = me && me.role === 'owner';
   var h = '<div class="av" style="background:#229ED9">👨‍👩‍👧‍👦</div>';
   h += '<h2>' + esc(chatTitle()) + '</h2>';
-  h += '<div class="line">' + users.length + ' people · Group chat</div>';
+  h += '<div class="line">' + members.length + ' people · Group chat</div>';
   h += '<div class="mrow">';
-  users.forEach(function(u){
-    h += '<div class="item" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color||'#229ED9') + '">' + avatarHTML(u) + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + esc(u.phone || u.login || '') + ' · ' + (isOnline(u.id) ? 'Online' : 'Offline') + '</span></div></div>';
+  members.forEach(function(u){
+    h += '<div class="item" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color||'#229ED9') + '">' + avatarHTML(u) + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + esc(u.phone || u.login || '') + ' · ' + (isOnline(u.id) ? 'Online' : 'Offline') + '</span></div>' + (isOwner && u.id !== me.id ? '<button class="btn-red" data-grpremove="' + u.id + '">Remove</button>' : '') + '</div>';
   });
-  h += '</div><div><button class="btn-grey" id="profClose">Close</button></div>';
+  h += '</div>';
+  if (isOwner) {
+    var nonMembers = users.filter(function(u){ return memberIds.indexOf(u.id) < 0 && !u.blocked; });
+    h += '<div style="margin-top:12px"><b>Add Member</b>';
+    if (nonMembers.length) {
+      h += '<div style="display:flex;gap:8px;margin-top:6px"><select id="grpAddSel" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:15px">' + nonMembers.map(function(u){ return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join('') + '</select><button class="btn-blue" id="grpAddBtn">Add</button></div>';
+    } else h += '<p class="note">Everyone is already in this group.</p>';
+    h += '</div>';
+    // Delete Group: Owner only, with a confirm so a stray tap can never
+    // wipe the group. Bondhon Group itself can be deleted this way too,
+    // but only when the Owner chooses to - never by default.
+    h += '<div style="margin-top:16px"><button class="btn-red" id="grpDelBtn">Delete Group</button></div>';
+  }
+  h += '<div style="margin-top:12px"><button class="btn-grey" id="profClose">Close</button></div>';
   $('profileCard').innerHTML = h;
   $('profileModal').classList.remove('hidden');
   $('profClose').onclick = function(){ $('profileModal').classList.add('hidden'); };
   document.querySelectorAll('#profileCard .item').forEach(function(el){
     el.onclick = function(){ var id = el.getAttribute('data-uid'); $('profileModal').classList.add('hidden'); if (id !== me.id) openProfile(id); };
   });
+  document.querySelectorAll('#profileCard [data-grpremove]').forEach(function(b){
+    b.onclick = function(ev){
+      ev.stopPropagation();
+      var uid = b.getAttribute('data-grpremove');
+      var u = users.find(function(x){ return x.id === uid; });
+      if (!confirm('Remove ' + (u ? u.name : 'this member') + ' from this group? They will no longer see the group or its messages.')) return;
+      api('/api/groups', 'POST', { action: 'removeMember', chatId: chatId, userId: uid }).then(function(){ refreshGroupProfile(); }).catch(function(e){ alert(e.message); });
+    };
+  });
+  var ab = $('grpAddBtn');
+  if (ab) ab.onclick = function(){
+    var sel = $('grpAddSel'); if (!sel) return;
+    api('/api/groups', 'POST', { action: 'addMember', chatId: chatId, userId: sel.value }).then(function(){ refreshGroupProfile(); showToast('Member added to the group'); }).catch(function(e){ alert(e.message); });
+  };
+  var dbtn = $('grpDelBtn');
+  if (dbtn) dbtn.onclick = function(){
+    if (!confirm('This group and all its messages will be deleted and cannot be recovered. Are you sure?')) return;
+    api('/api/groups?chatId=' + encodeURIComponent(chatId), 'DELETE').then(function(){
+      $('profileModal').classList.add('hidden');
+      showToast('Group deleted');
+      lastChatListFetch = 0; showList(); loadChatList();
+    }).catch(function(e){ alert(e.message); });
+  };
+}
+// Reload the chat list, then re-open this group's profile with fresh data.
+function refreshGroupProfile(){
+  api('/api/chats').then(function(d){ chatList = d; renderList(); openGroupProfile(); }).catch(function(e){ alert(e.message); });
 }
 $('chatHead').onclick = function(e){ if (e.target.closest('#callBtns') || e.target.closest('#btnBackChat')) return; if (isGroup(chatId)) openGroupProfile(); else { var u = users.find(function(x){ return dmId(x.id) === chatId; }); if (u) openProfile(u.id); } };
 $('btnBackChat').onclick = function(e){ e.stopPropagation(); goBack(); };
@@ -946,6 +1048,25 @@ function showAdmin(){
   api('/api/admin').then(function(d){
     var h = '<h2>Management - Bondhon Chat</h2><p style="color:#666;font-size:13px">Only the Owner can see this. There is no link to this page inside the main app - it only opens with the #management link.</p>';
     h += '<h3 style="margin-top:16px">Group name</h3><input id="admGroup" value="' + esc(d.groupName) + '" style="width:260px"> <button class="btn-blue" id="admRename">Change</button>';
+    // Groups: add/remove members and delete - Owner only, same as the
+    // group profile. A deleted group and all its messages are gone.
+    if (d.groups && d.groups.length) {
+      h += '<h3 style="margin-top:20px">Groups (' + d.groups.length + ')</h3>';
+      d.groups.forEach(function(g){
+        var mems = (g.members || []).map(function(id){ var u = d.users.find(function(x){ return x.id === id; }); return u ? u.name : id; });
+        var nonMems = d.users.filter(function(u){ return (g.members || []).indexOf(u.id) < 0 && !u.blocked; });
+        h += '<div style="border:1px solid #eee;border-radius:12px;padding:12px;margin-bottom:10px"><b>' + esc(g.name) + '</b>' + (g.builtin ? ' <span style="color:#888;font-size:12px">(built-in Bondhon Group)</span>' : '') + '<br><span style="color:#666;font-size:13px">Members (' + mems.length + '): ' + esc(mems.join(', ') || 'No one') + '</span><div style="margin-top:6px">';
+        (g.members || []).forEach(function(id){
+          var u = d.users.find(function(x){ return x.id === id; });
+          if (u && u.id !== me.id) h += '<button class="btn-red" data-act="grpRemove" data-gid="' + g.chatId + '" data-id="' + u.id + '">Remove ' + esc(u.name) + '</button> ';
+        });
+        h += '</div>';
+        if (nonMems.length) {
+          h += '<div style="display:flex;gap:8px;margin-top:8px"><select id="admAdd-' + g.chatId + '" style="flex:1;padding:9px;border:1px solid #ccc;border-radius:10px">' + nonMems.map(function(u){ return '<option value="' + u.id + '">' + esc(u.name) + '</option>'; }).join('') + '</select><button class="btn-blue" data-act="grpAdd" data-gid="' + g.chatId + '">Add Member</button></div>';
+        }
+        h += '<div style="margin-top:8px"><button class="btn-red" data-act="delgroup" data-id="' + g.chatId + '">Delete Group</button></div></div>';
+      });
+    }
     if (d.recoveries && d.recoveries.length) {
       h += '<h3 style="margin-top:20px">Password Recovery Requests (' + d.recoveries.length + ')</h3><p style="color:#666;font-size:13px;line-height:1.6">These members forgot their password. Reset it and tell them the new temporary password - they log in with it and change it in Settings. No email is sent.</p><table><tr><th>Name</th><th>Email/Phone</th><th>Requested</th><th>Action</th></tr>';
       d.recoveries.forEach(function(r){
@@ -972,6 +1093,22 @@ function showAdmin(){
     document.querySelectorAll('[data-act]').forEach(function(el){
       el.onclick = function(){
         var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+        if (act === 'delgroup') {
+          if (!confirm('This group and all its messages will be deleted and cannot be recovered. Are you sure?')) return;
+          api('/api/groups?chatId=' + encodeURIComponent(id), 'DELETE').then(showAdmin).catch(function(e){ alert(e.message); });
+          return;
+        }
+        if (act === 'grpRemove') {
+          if (!confirm('Remove this member from the group? They will no longer see the group or its messages.')) return;
+          api('/api/groups', 'POST', { action: 'removeMember', chatId: el.getAttribute('data-gid'), userId: id }).then(showAdmin).catch(function(e){ alert(e.message); });
+          return;
+        }
+        if (act === 'grpAdd') {
+          var sel = $('admAdd-' + el.getAttribute('data-gid'));
+          if (!sel) return;
+          api('/api/groups', 'POST', { action: 'addMember', chatId: el.getAttribute('data-gid'), userId: sel.value }).then(showAdmin).catch(function(e){ alert(e.message); });
+          return;
+        }
         if (act === 'resetpw') {
           if (!confirm('Reset this member\'s password? They will be logged out everywhere and must log in with the new temporary password.')) return;
           api('/api/admin', 'POST', { action: 'resetPassword', userId: id }).then(function(d){
@@ -1031,9 +1168,19 @@ function unlockAudio(){
 document.addEventListener('pointerdown', unlockAudio);
 document.addEventListener('touchstart', unlockAudio);
 // ---------- Voice messages (hold mic to record) ----------
+// Recording and the emoji panel are strictly user-initiated:
+// - emojiOpen is false until the emoji button is tapped.
+// - lastChatOpenedAt blocks the tap that opened a chat from starting a
+//   recording (a stray tap on the mic button right after the view
+//   switches must never start the mic).
+var emojiOpen = false;
+var lastChatOpenedAt = 0;
 var rec = null;
 function startRec(){
   if (rec) return;
+  // Never auto-start: ignore mic presses in the first 600 ms after a
+  // chat was opened (the tap that opened the chat can land on the mic).
+  if (Date.now() - lastChatOpenedAt < 600) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('Voice messages are not supported on this phone.'); return; }
   navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
     var mr;
@@ -1068,14 +1215,14 @@ function cancelRec(){
   var r = rec; rec = null; clearInterval(r.timer);
   try { r.mr.onstop = function(){}; r.mr.stop(); } catch(e){}
   r.stream.getTracks().forEach(function(t){ t.stop(); });
-  $('recBar').classList.add('hidden'); $('composer').classList.remove('hidden');
+  $('recBar').classList.add('hidden'); $('recText').textContent = 'Recording 0:00'; $('composer').classList.remove('hidden');
   $('btnVoiceMsg').classList.remove('rec');
 }
 function finishRec(send){
   if (!rec) return;
   var r = rec; rec = null; clearInterval(r.timer);
   var dur = Math.floor((Date.now() - r.startedAt) / 1000);
-  $('recBar').classList.add('hidden'); $('composer').classList.remove('hidden');
+  $('recBar').classList.add('hidden'); $('recText').textContent = 'Recording 0:00'; $('composer').classList.remove('hidden');
   $('btnVoiceMsg').classList.remove('rec');
   r.mr.onstop = function(){
     r.stream.getTracks().forEach(function(t){ t.stop(); });
@@ -1153,11 +1300,29 @@ function playVoice(el){
   if (!aid) return;
   fetch(API + '/api/audio?id=' + encodeURIComponent(aid), { headers: { 'Authorization': 'Bearer ' + token } }).then(function(r){ if (!r.ok) throw new Error('Audio not found'); return r.blob(); }).then(function(b){ done(URL.createObjectURL(b)); }).catch(function(){ alert('Could not play this voice message.'); });
 }
-$('btnVoiceMsg').addEventListener('pointerdown', function(e){ e.preventDefault(); startRec(); });
-$('btnVoiceMsg').addEventListener('pointerup', function(e){ e.preventDefault(); finishRec(true); });
-$('btnVoiceMsg').addEventListener('pointerleave', function(){ if (rec) finishRec(true); });
-$('btnVoiceMsg').addEventListener('pointercancel', function(){ cancelRec(); });
+// Hold-to-record with a deliberate-hold gate: the mic only starts after
+// the user has held it for 300 ms. A quick tap (or the tap that opened
+// the chat landing on the mic button) can never start a recording, and
+// releasing before 300 ms cancels silently - nothing is sent.
+var recHoldTimer = null;
+function armRec(e){
+  if (e) e.preventDefault();
+  if (rec || recHoldTimer) return;
+  if (Date.now() - lastChatOpenedAt < 600) return;
+  recHoldTimer = setTimeout(function(){ recHoldTimer = null; startRec(); }, 300);
+}
+function disarmRec(send){
+  if (recHoldTimer) { clearTimeout(recHoldTimer); recHoldTimer = null; return; }
+  if (rec) finishRec(send);
+}
+function cancelRecHold(){ if (recHoldTimer) { clearTimeout(recHoldTimer); recHoldTimer = null; } }
+$('btnVoiceMsg').addEventListener('pointerdown', armRec);
+$('btnVoiceMsg').addEventListener('pointerup', function(e){ e.preventDefault(); disarmRec(true); });
+$('btnVoiceMsg').addEventListener('pointerleave', function(){ cancelRecHold(); if (rec) finishRec(true); });
+$('btnVoiceMsg').addEventListener('pointercancel', function(){ cancelRecHold(); cancelRec(); });
 $('btnVoiceMsg').addEventListener('contextmenu', function(e){ e.preventDefault(); });
+// Emoji bar: only the emoji button opens it, never a chat open.
+$('btnEmoji').onclick = function(){ emojiOpen = !emojiOpen; $('emojis').classList.toggle('hidden', !emojiOpen); };
 $('recCancel').onclick = function(){ cancelRec(); };
 $('recSend').onclick = function(){ finishRec(true); };
 // ---------- 1-to-1 Voice + Video calls (WebRTC peer-to-peer) ----------

@@ -1,6 +1,17 @@
-import { updateChatDoc, loadChat, newId, noteLatest } from '@/lib/store';
+import { updateChatDoc, loadChat, newId, noteLatest, loadMeta, loadUsers, findGroup, isGroupMember } from '@/lib/store';
 import { json, requireAuth } from '@/lib/auth';
 import { notifyUsers } from '@/lib/push';
+
+// Only a group's members may read or write in it; a deleted group is
+// gone for everyone. DMs are unchanged.
+async function groupGuard(cid, user) {
+  if (cid.startsWith('dm-')) return null;
+  const [meta, db] = await Promise.all([loadMeta(), loadUsers()]);
+  const g = findGroup(meta, cid);
+  if (!g || g.deleted) return json({ error: 'Group not found' }, 404);
+  if (!isGroupMember(g, user.id, db.users.map(u => u.id))) return json({ error: 'You are not a member of this group' }, 403);
+  return null;
+}
 
 export async function POST(req) {
   const { error, user } = await requireAuth(req);
@@ -10,6 +21,8 @@ export async function POST(req) {
   if (!t) return json({ error: 'Write a message' }, 400);
   if (t.length > 2000) return json({ error: 'Message is too long' }, 400);
   const cid = chatId || 'group';
+  const guard = await groupGuard(cid, user);
+  if (guard) return guard;
   const msg = { id: newId('m'), chatId: cid, senderId: user.id, senderName: user.name, text: t.slice(0, 2000), createdAt: Date.now(), deleted: false, deliveredTo: [], seenBy: {}, seenAt: {} };
   // CAS append: the message lands exactly once, even if another phone
   // saves the same chat at the same moment. No fake success - if the
@@ -26,6 +39,8 @@ export async function GET(req) {
   if (error) return error;
   const { searchParams } = new URL(req.url);
   const cid = searchParams.get('chatId') || 'group';
+  const guard = await groupGuard(cid, user);
+  if (guard) return guard;
   const before = Number(searchParams.get('before') || 0);
   const limit = Math.min(100, Number(searchParams.get('limit') || 50));
   const chat = await loadChat(cid);
@@ -40,6 +55,8 @@ export async function DELETE(req) {
   const { searchParams } = new URL(req.url);
   const cid = searchParams.get('chatId') || 'group';
   const id = searchParams.get('id');
+  const guard = await groupGuard(cid, user);
+  if (guard) return guard;
   const res = await updateChatDoc(cid, (chat) => {
     const m = chat.messages.find(x => x.id === id);
     if (!m) return false;

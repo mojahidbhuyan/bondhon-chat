@@ -1,4 +1,4 @@
-import { loadUsers, loadMeta, saveMeta, loadPresence, savePresence, loadChatRaw, updateChatDoc, publicUser, storeMode, loadCall, listCalls } from '@/lib/store';
+import { loadUsers, loadMeta, saveMeta, loadPresence, savePresence, loadChatRaw, updateChatDoc, publicUser, storeMode, loadCall, listCalls, findGroup, isGroupMember } from '@/lib/store';
 import { json, requireAuth } from '@/lib/auth';
 
 // Main polling endpoint. Loads run in parallel (was 8 sequential Neon
@@ -20,9 +20,25 @@ export async function POST(req) {
     pair ? loadCall(pair) : Promise.resolve(null),
   ]);
   const chat = raw.data || { messages: [] };
+  // Group deleted, or the user was removed from it: the phone is told
+  // plainly (deleted / notMember) so it can leave the chat instead of
+  // staring at a stale, empty screen. No delivered ticks are written
+  // for a chat the user can no longer see.
+  let groupGone = null;
+  if (!pair) {
+    const g = findGroup(meta, cid);
+    if (!g || g.deleted) groupGone = 'deleted';
+    else {
+      const dbForMembers = usersDb || await loadUsers();
+      if (!isGroupMember(g, user.id, dbForMembers.users.map(u => u.id))) groupGone = 'notMember';
+    }
+  }
   // Presence heartbeat: fire-and-forget, the reply must not wait for it.
   presence[user.id] = { ...(presence[user.id] || {}), at: Date.now() };
   savePresence(presence).catch(() => {});
+  if (groupGone) {
+    return json({ user: { id: user.id, name: user.name, role: user.role }, storeMode, groupName: meta.groupName, messages: [], total: 0, presence, typing: {}, deleted: groupGone === 'deleted', notMember: groupGone === 'notMember' });
+  }
   // Delivered ticks via CAS (best-effort, runs alongside the reply).
   const needsMark = chat.messages.some(m => m.senderId !== user.id && !m.deleted && !(m.deliveredTo || []).includes(user.id));
   if (needsMark) {
