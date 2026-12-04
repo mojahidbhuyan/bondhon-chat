@@ -1,0 +1,1 @@
+{"compilerOptions":{"baseUrl":".","jsx":"preserve","module":"esnext","moduleResolution":"bundler","paths":{"@/*":["./*"]},"target":"ES2017"}}

@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bondhon Chat</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#eef1f5;color:#1a1a1a}
+button{transition:transform .08s ease,background .15s ease,box-shadow .15s ease}
+button:active{transform:scale(.96)}
+input:focus,textarea:focus{outline:none;border-color:#229ED9!important;box-shadow:0 0 0 3px rgba(34,158,217,.15)}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:0 auto;background:#fff;box-shadow:0 0 20px rgba(0,0,0,.15);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+header{background:linear-gradient(135deg,#229ED9,#1778b5);color:#fff;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);position:relative;z-index:5}
+header .logo{width:40px;height:40px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+header .logo img{width:40px;height:40px;object-fit:cover}
+header .t{flex:1;min-width:0}
+header .t b{font-size:17px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .t span{font-size:12px;opacity:.9}
+header button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:20px;padding:8px 12px;cursor:pointer;font-size:14px}
+header button:hover{background:rgba(255,255,255,.32)}
+#views{flex:1;display:flex;flex-direction:column;min-height:0}
+/* auth */
+#auth{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#e3f2fd,#fff)}
+.card{background:#fff;border-radius:22px;box-shadow:0 10px 36px rgba(0,0,0,.14);padding:28px;width:100%;max-width:380px}
+.card .appicon{display:block;margin:0 auto 10px;width:72px;height:72px}
+.card h1{color:#229ED9;font-size:22px;text-align:center}
+.card p.sub{text-align:center;color:#666;font-size:13px;margin:6px 0 16px}
+.tabs{display:flex;margin-bottom:14px;border-radius:10px;overflow:hidden;border:1px solid #ddd}
+.tabs button{flex:1;padding:10px;border:0;background:#f2f2f2;cursor:pointer;font-size:15px}
+.tabs button.on{background:#229ED9;color:#fff}
+.card input{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin-bottom:10px}
+.card button.go{width:100%;padding:13px;border:0;border-radius:12px;background:#229ED9;color:#fff;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(34,158,217,.35)}
+.card button.go:hover{background:#1b8ac4}
+.card .err{color:#d32f2f;font-size:13px;min-height:18px;margin-top:8px;text-align:center}
+.card .hint{font-size:12px;color:#888;text-align:center;margin-top:10px;line-height:1.6}
+/* chat list + chat */
+#main{flex:1;display:flex;min-height:0}
+#list{width:280px;flex:none;border-right:1px solid #e0e0e0;overflow-y:auto;background:#fff}
+#list .sec{padding:14px 16px 6px;font-size:11px;color:#8a94a6;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.item{display:flex;align-items:center;gap:12px;padding:11px 12px;cursor:pointer;border-radius:14px;margin:2px 8px}
+.item.on{background:#e3f2fd;box-shadow:inset 0 0 0 1px rgba(34,158,217,.25)}
+.item:hover{background:#f5f5f5}
+.av{width:42px;height:42px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;flex:none;position:relative;overflow:hidden;background:#229ED9}
+.av img{width:100%;height:100%;object-fit:cover}
+.dot{position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#4caf50;border:2px solid #fff}
+.item .nm{flex:1;min-width:0}
+.item .nm b{font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .nm span{font-size:12px;color:#888}
+.badge{background:#229ED9;color:#fff;border-radius:10px;font-size:11px;padding:2px 7px;font-weight:700}
+#chat{flex:1;display:flex;flex-direction:column;min-width:0;background:#eceff3;background-image:radial-gradient(rgba(34,158,217,.07) 1px,transparent 1px);background-size:22px 22px}
+#chatHead{padding:12px 16px;background:#fff;border-bottom:1px solid #e8e8e8;display:flex;align-items:center;gap:12px;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.05)}
+#btnBackChat{display:none;border:0;background:#f0f0f0;color:#1778b5;border-radius:50%;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;flex:none}
+#btnBackChat:active{transform:scale(.94)}
+#chatHead b{font-size:16px;display:block}
+#chatHead span{font-size:12px;color:#4caf50}
+#msgs{flex:1;overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:6px}
+.day{text-align:center;font-size:12px;color:#666;margin:8px 0}
+.msg{max-width:78%;padding:10px 14px 8px;border-radius:18px;font-size:15px;line-height:1.5;position:relative;word-break:break-word;box-shadow:0 1px 3px rgba(0,0,0,.09)}
+.msg.in{background:#fff;align-self:flex-start;border-bottom-left-radius:6px}
+.msg.out{background:#d7f3c1;align-self:flex-end;border-bottom-right-radius:6px}
+.msg .who{font-size:12px;font-weight:700;margin-bottom:2px}
+.msg .tm{font-size:11px;color:#666;font-weight:500;float:right;margin:6px 0 0 8px}
+.msg .tk{font-size:12px}
+.msg .tk.blue{color:#229ED9}
+.msg .seen{font-size:11px;color:#229ED9;display:block;text-align:right}
+.msg .del{font-size:12px;color:#999;cursor:pointer;float:right;margin-left:6px}
+.msg.deleted{font-style:italic;color:#999;background:#f0f0f0}
+.msg.pending{opacity:.65}
+#typing{padding:2px 16px;font-size:13px;color:#229ED9;min-height:20px}
+#composer{padding:12px 12px calc(20px + env(safe-area-inset-bottom,0px));background:#fff;display:flex;gap:8px;align-items:flex-end;border-top:1px solid #ececec}
+#composer textarea{flex:1;border:1px solid #e0e0e0;border-radius:22px;padding:11px 16px;font-size:16px;resize:none;font-family:inherit;max-height:90px;background:#f7f8fa}
+#composer button{border:0;background:#229ED9;color:#fff;width:46px;height:46px;border-radius:50%;font-size:20px;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(34,158,217,.35)}
+#composer button:hover{background:#1b8ac4}
+#btnVoiceMsg{background:#f0f0f0!important;color:#333!important}
+#btnVoiceMsg.rec{background:#f44336!important;color:#fff!important;animation:pulse 1s infinite}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1)}}
+#recBar{padding:10px 12px calc(18px + env(safe-area-inset-bottom,0px));background:#fff;display:flex;gap:10px;align-items:center;border-top:1px solid #eee}
+#recBar .dot2{width:12px;height:12px;border-radius:50%;background:#f44336;animation:pulse 1s infinite}
+#recBar span{flex:1;font-size:15px}
+#recBar button{border:0;border-radius:20px;padding:9px 16px;font-size:15px;cursor:pointer}
+#recCancel{background:#eee}
+#recSend{background:#229ED9;color:#fff}
+#emojis{display:flex;gap:4px;padding:6px 10px;background:#fff;border-top:1px solid #eee;overflow-x:auto}
+#emojis span{font-size:22px;cursor:pointer;padding:4px 6px;border-radius:10px}
+#emojis span:hover{background:#f0f2f5}
+.vmsg{display:flex;align-items:center;gap:10px}
+.vplay{border:0;background:#229ED9;color:#fff;width:34px;height:34px;border-radius:50%;font-size:15px;cursor:pointer;flex:none}
+.vdur{font-size:13px;color:#555}
+.vbars{flex:1;display:flex;gap:2px;align-items:center;height:24px}
+.vbars i{width:3px;background:#229ED9;border-radius:2px;display:block}
+#admin{flex:1;overflow-y:auto;padding:18px}
+#admin h2{color:#229ED9;margin-bottom:10px}
+#admin table{width:100%;border-collapse:collapse;margin:10px 0 20px;font-size:14px}
+#admin th,#admin td{border:1px solid #ddd;padding:8px;text-align:left}
+#admin th{background:#e8f4fc}
+#admin tr:hover td{background:#f7fbff}
+#admin button{border:0;border-radius:6px;padding:6px 10px;cursor:pointer;margin-right:4px}
+.btn-red{background:#f44336;color:#fff}.btn-grey{background:#eee}.btn-blue{background:#229ED9;color:#fff}
+#admin input{padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px}
+.hidden{display:none!important}
+/* settings */
+#settings{flex:1;overflow-y:auto;padding:18px;background:#fff}
+#settings h2{color:#229ED9;margin-bottom:4px}
+#settings h3{margin:24px 0 10px;font-size:16px;color:#229ED9}
+#settings p.note{color:#666;font-size:13px;line-height:1.6}
+#settings input[type=text],#settings input[type=password],#settings input[type=tel]{width:100%;padding:11px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin-bottom:10px}
+#settings button.act{border:0;border-radius:12px;padding:11px 18px;font-size:15px;font-weight:600;cursor:pointer;background:#229ED9;color:#fff;margin:4px 6px 4px 0;box-shadow:0 3px 8px rgba(34,158,217,.25)}
+#settings button.act.grey{background:#eee;color:#222}
+#settings button.act.red{background:#f44336;color:#fff}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;background:#fff;border:1px solid #eee;border-radius:14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.setrow b{font-size:15px;display:block}
+.setrow span{font-size:13px;color:#666}
+.setrow input[type=checkbox]{width:22px;height:22px}
+.setrow input[type=range]{width:140px}
+.setphoto{display:flex;align-items:center;gap:14px;margin:8px 0}
+.setphoto .av{width:72px;height:72px;font-size:30px}
+/* profile modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px}
+.modalCard{background:#fff;border-radius:22px;padding:26px;width:100%;max-width:340px;text-align:center;max-height:85dvh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.28)}
+.modalCard .av{width:84px;height:84px;font-size:36px;margin:0 auto 12px}
+.modalCard h2{font-size:20px;margin-bottom:4px}
+.modalCard .line{font-size:14px;color:#555;margin:4px 0}
+.modalCard .line b{color:#111}
+.modalCard .on{color:#4caf50;font-weight:700}
+.modalCard .off{color:#888}
+.modalCard button{border:0;border-radius:10px;padding:11px 18px;font-size:15px;cursor:pointer;margin:8px 4px 0}
+.modalCard .mrow{text-align:left;margin-top:12px}
+.modalCard .mrow .item{border-left:0}
+#callBtns button{background:#fff;color:#229ED9;border:0;border-radius:50%;width:44px;height:44px;font-size:19px;cursor:pointer;margin-left:6px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+#callBtns button svg{display:block}
+#callOverlay{position:fixed;inset:0;background:rgba(10,30,45,.96);z-index:50;display:flex;align-items:center;justify-content:center}
+#callBox{text-align:center;color:#fff;width:100%;max-width:420px;padding:20px}
+#callAvatar{width:96px;height:96px;border-radius:50%;background:#229ED9;color:#fff;font-size:44px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;overflow:hidden}
+#callAvatar img{width:100%;height:100%;object-fit:cover}
+#callName{font-size:22px;font-weight:700}
+#callState{font-size:15px;opacity:.85;margin:6px 0 14px}
+#remoteVideo{width:100%;max-height:300px;border-radius:14px;background:#000}
+#localVideo{width:110px;height:82px;border-radius:10px;background:#000;position:fixed;right:16px;top:16px;border:2px solid #fff}
+#callTimer{font-size:15px;margin:8px 0}
+#callBtnsRow{display:flex;gap:12px;justify-content:center;margin-top:16px}
+#callBtnsRow button{border:0;border-radius:50%;width:64px;height:64px;font-size:24px;cursor:pointer;background:#fff;color:#222;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#btnEndCall{background:#f44336!important;color:#fff!important;width:auto!important;border-radius:32px!important;padding:0 22px;font-size:16px!important;display:inline-flex!important;align-items:center;gap:8px}
+#incomingBtns{display:flex;gap:14px;justify-content:center;margin-top:16px}
+#incomingBtns button{border:0;border-radius:28px;padding:13px 24px;font-size:16px;cursor:pointer}
+#btnAnswer{background:#4caf50;color:#fff}
+#btnReject{background:#f44336;color:#fff}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:22px;font-size:14px;z-index:60}
+#notifBanner{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:calc(100% - 24px);max-width:420px;background:#fff;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.28);z-index:80;display:flex;gap:10px;align-items:center;padding:12px 14px;cursor:pointer;border:1px solid #e8f4fc}
+#notifBanner .av{width:40px;height:40px;font-size:16px}
+#notifBanner b{font-size:14px;display:block}
+#notifBanner span{font-size:13px;color:#555;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){#list{width:100%}#list.hideM{display:none}#chat.hideM{display:none}#main.col #chat{flex:1}#btnBackChat{display:block}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="logo"><img src="icon-96.png" alt="Bondhon Chat"></div>
+  <div class="t"><b>Bondhon Chat</b><span id="hdrSub">Private chat for people you know</span></div>
+  <button id="btnSettings" class="hidden">⚙️ Settings</button>
+  <button id="btnLogout" class="hidden">Logout</button>
+</header>
+<div id="views">
+  <div id="auth">
+    <div class="card">
+      <img class="appicon" src="icon-192.png" alt="Bondhon Chat icon">
+      <h1>Bondhon Chat</h1>
+      <p class="sub">Private chat for people you know</p>
+      <div class="tabs"><button id="tabLogin" class="on">Log In</button><button id="tabReg">Create Account</button></div>
+      <div id="regNameWrap" class="hidden"><input id="inName" placeholder="e.g. Mojahid"></div>
+      <input id="inLogin" placeholder="e.g. mojahid@gmail.com or 018XXXXXXXX" autocomplete="username">
+      <input id="inPass" type="password" placeholder="e.g. 12345678" autocomplete="current-password">
+      <button class="go" id="btnGo">Log In</button>
+      <div class="err" id="authErr"></div>
+      <div id="srvStatus" style="text-align:center;font-size:12px;color:#888;min-height:16px">Connecting to server...</div>
+      <div id="forgotWrap" style="text-align:center;margin-top:8px"><a href="#" id="lnkForgot" style="color:#229ED9;font-size:15px;font-weight:600;text-decoration:none">Forgot Password?</a></div>
+      <div id="recoveryBox" class="hidden" style="margin-top:12px">
+        <p style="font-size:13px;color:#666;text-align:center;margin-bottom:10px;line-height:1.6">Enter the email or phone number you registered with. Your request will go to the Owner, who will give you a new temporary password.</p>
+        <input id="inRecLogin" placeholder="e.g. mojahid@gmail.com or 018XXXXXXXX" autocomplete="username">
+        <button class="go" id="btnRecSend">Send Recovery Request</button>
+        <div class="err" id="recMsg" style="color:#2e7d32"></div>
+        <div style="text-align:center;margin-top:6px"><a href="#" id="lnkRecBack" style="color:#229ED9;font-size:14px;text-decoration:none">Back to Log In</a></div>
+      </div>
+      <div class="hint">The first account to sign up becomes the Owner/Admin.<br>Then the rest of the group registers on their own phones with this app.<br>Chat history stays forever - nothing is ever auto-deleted.</div>
+    </div>
+  </div>
+  <div id="main" class="hidden">
+    <div id="list"><div class="sec">Groups</div><div id="groupItems"></div><button class="act grey" id="btnNewGroup" style="margin:4px 12px 8px;width:calc(100% - 24px);padding:9px;border:0;border-radius:10px;cursor:pointer;background:#e3f2fd;color:#1778b5;font-weight:600;font-size:14px">+ New Group</button><div class="sec">Personal</div><div id="memberItems"></div></div>
+    <div id="chat" class="hideM">
+      <div id="chatHead"><button id="btnBackChat" title="Back to chats" aria-label="Back to chats">←</button><div class="av" id="chatAv">👨‍👩‍👧‍👦</div><div style="flex:1;min-width:0"><b id="chatTitle">Bondhon Group</b><span id="chatStatus"></span></div><span id="callBtns" class="hidden"><button id="btnVoiceCall" title="Voice call" aria-label="Voice call"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button><button id="btnVideoCall" title="Video call" aria-label="Video call"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></button></span></div>
+      <div id="msgs"></div>
+      <div id="typing"></div>
+      <div id="emojis"></div>
+      <div id="recBar" class="hidden"><span class="dot2"></span><span id="recText">Recording 0:00</span><button id="recCancel">Cancel</button><button id="recSend">Send</button></div>
+      <div id="composer"><button id="btnVoiceMsg" title="Hold to record a voice message" aria-label="Voice message"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button><textarea id="inMsg" rows="1" placeholder="Write a message..."></textarea><button id="btnSend" title="Send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button></div>
+    </div>
+  </div>
+  <div id="admin" class="hidden"></div>
+  <div id="settings" class="hidden">
+    <button class="act grey" id="setBack" style="border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#eee">← Back to chat</button>
+    <h2 style="margin-top:12px">Settings</h2>
+    <h3>Edit Profile</h3>
+    <div class="setphoto"><div class="av" id="setPhotoAv">?</div><div><button class="act" id="setPhotoGallery">Choose from Gallery</button><button class="act grey" id="setPhotoCamera">Take Photo</button><br><button class="act grey" id="setPhotoRemove">Remove Photo</button></div></div>
+    <input type="file" id="fileGallery" accept="image/*" class="hidden">
+    <input type="file" id="fileCamera" accept="image/*" capture="environment" class="hidden">
+    <input type="text" id="setName" placeholder="Your name, e.g. Mojahid">
+    <input type="tel" id="setPhone" placeholder="Phone, e.g. 018XXXXXXXX">
+    <button class="act" id="setSaveProfile">Save Profile</button>
+    <h3>Change Password</h3>
+    <input type="password" id="setCurPass" placeholder="Current password">
+    <input type="password" id="setNewPass" placeholder="New password, e.g. 12345678">
+    <button class="act" id="setChangePass">Change Password</button>
+    <h3>Notifications</h3>
+    <div class="setrow"><div><b>Notifications</b><span>Banner and sound for new messages and calls</span></div><input type="checkbox" id="setNotif"></div>
+    <div class="setrow"><div><b>Message sound</b><span>Ting sound when a new message arrives</span></div><input type="checkbox" id="setSound"></div>
+    <div class="setrow"><div><b>Sound volume</b><span>Message ting and call ring volume</span></div><input type="range" id="setVolume" min="0" max="100" value="80"></div>
+    <button class="act grey" id="setTestSound">Test Sound</button>
+    <button class="act grey" id="setEnableNotif">Enable Phone Notifications</button>
+    <div id="pushStatus" style="font-size:12px;color:#888;text-align:center;min-height:16px;margin-top:4px"></div>
+    <button class="act grey" id="setBattery">Keep Notifications On When App Is Closed</button>
+    <div id="batteryStatus" style="font-size:12px;color:#888;text-align:center;min-height:16px;margin-top:4px"></div>
+    <h3>Chat</h3>
+    <div class="setrow"><div><b>Message history</b><span>Forever - never auto-deleted</span></div><b>Forever</b></div>
+    <div class="setrow"><div><b>Read receipts (Seen)</b><span>Others see when you read a message</span></div><b>Always on</b></div>
+    <h3>Privacy</h3>
+    <p class="note">Bondhon Chat is a private chat for people you know. Only people who register in this app can see your messages. Nobody outside the group can join or read your chats.</p>
+    <h3>About Bondhon Chat</h3>
+    <p class="note">Bondhon Chat v1.5 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
+    <div id="setMgmtWrap" class="hidden"><h3>Management</h3><button class="act" id="setMgmt">Open Management</button></div>
+    <div style="margin-top:24px"><button class="act red" id="setLogout">Logout</button></div>
+  </div>
+</div>
+</div>
+<div id="profileModal" class="modal hidden"><div class="modalCard" id="profileCard"></div></div>
+<div id="groupModal" class="modal hidden"><div class="modalCard"><h2>New Group</h2><p class="note" style="margin:8px 0 12px">Everyone in Bondhon Chat will be in this group.</p><input id="inGroupName" placeholder="e.g. Family Trip" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font-size:16px;margin-bottom:12px"><div><button class="btn-blue" id="btnGroupCreate">Create Group</button><button class="btn-grey" id="btnGroupCancel">Cancel</button></div></div></div>
+<div id="callOverlay" class="hidden">
+  <div id="callBox">
+    <div id="callAvatar">?</div>
+    <div id="callName">-</div>
+    <div id="callState">Calling...</div>
+    <video id="remoteVideo" class="hidden" autoplay playsinline></video>
+    <video id="localVideo" class="hidden" autoplay playsinline muted></video>
+    <audio id="remoteAudio" autoplay></audio>
+    <audio id="ringAudio" loop preload="auto" src="data:audio/wav;base64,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0dClbkxJWnKIn7K1nGw/M1WRwsqpeFZPXHCEl6mvnndOPVOFs8GqgWBWXm+AkaConn9bSFV8pbaoh2ldYnB+i5igm4VnVFl2mKqjinFlZ3F8h5GYlohxYGF0jp+ci3htbXR8g4uQkYh5bGp1hpOUin11dHh9gYaJioZ9dnR5goiKhYB8e31+gIGCgoGAf3+AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBgYB/fn5/gIKDhYSAe3Z4foeMioN6dnd6f4OIjIuDdmxteouWlId4b3B1fYSMk5OIdWRhcoyfoI94amhveYSPmZuPdl1WaIqnrJl7ZWBodYKQnqOXeVhKW4SruKWBYlhgb4CRoqqgf1Y/TXutw7KJYlFXaXyQpLGqiFc2Pm+rzcGUZEtOYXiOpre0klswL2Cm1dGhaEZFWHKMpry+nmIsIlCc19yvcUY/Um2HorrBp240H0SOz+C6e0s+TmiCnbfCrnk8HzqAxuHEh1I+SWN+mLLCtYVGIDFyvOHMklk/Rl55k67Buo9RJClksN7UnmJBQ1l0jqm/vplcKSRWo9raqWtEQFRviqW8wKNoMCBKldPetHZJP1BqhaC4wqt0OB8/h8vhv4FPPktlgJu1wrF/QR81ecHhyIxVPkhge5awwbeKTCIta7bg0JhdQERbdpGswLyVVyYmXarc16RnQkFXcoynvb+eYiwiUJzX3K9xRj9SbYeiusGnbjQfRI7P4Lp7Sz5OaIKdt8KueTwfOoDG4cSHUj5JY36YssK1hUYgMXK84cySWT9GXnmTrsG6j1EkKWSw3tSeYkFDWXSOqb++mVwpJFaj2tqpa0RAVG+KpbzAo2gwIEqV0960dkk/UGqFoLjCq3Q4Hz+Hy+G/gU8+S2WAm7XCsX9BHzV5weHIjFU+SGB7lrDBt4pMIi1rtuDQmF1ARFt2kazAvJVXJiZdqtzXpGdCQVdyjKe9v55iLCJQnNfcr3FGP1Jth6K6waduNB9Ejs/guntLPk5ogp23wq55PB86gMbhxIdSPkljfpiywrWFRiAxcrzhzJJZP0ZeeZOuwbqPUSQpZLDe1J5iQUNZdI6pv76ZXCkkVqPa2qlrREBUb4qlvMCjaDAgSpXT3rR2ST9QaoWguMKrdDgfP4fL4b+BTz5LZYCbtcKxf0EfNXnB4ciMVT5IYHuWsMG3ikwiLWu24NCYXUBEW3aRrMC8lVcmJl2q3NekZ0JBV3KMp72/nmIsIlCc19yvcUY/Um2HorrBp240H0SOz+C6e0s+TmiCnbfCrnk8HzqAxuHEh1I+SWN+mLLCtYVGIDFyvOHMklk/Rl55k67Buo9RJClksN7UnmJBQ1l0jqm/vplcKSRWo9raqWtEQFRviqW8wKNoMCBKldPetHZJP1BqhaC4wqt0OB8/h8vhv4FPPktlgJu1wrF/QR81ecHhyIxVPkhge5awwbeKTCIta7bg0JhdQERbdpGswLyVVyYmXarc16RnQkFXcoynvb+eYiwiUJzX3K9xRj9SbYeiusGnbjQfRI7P4Lp7Sz5OaIKdt8KueTwfOoDG4cSHUj5JY36YssK1hUYgMXK84cySWT9GXnmTrsG6j1EkKWSw3tSeYkFDWXSOqb++mVwpJFaj2tqpa0RAVG+KpbzAo2gwIEqV0960dkk/UGqFoLjCq3Q4Hz+Hy+G/gU8+S2WAm7XCsX9BHzV5weHIjFU+SGB7lrDBt4pMIi1rtuDQmF1ARFt2kazAvJVXJiZdqtzXpGdCQVdyjKe9v55iLCJQnNfcr3FGP1Jth6K6waduNB9Ejs/guntLPk5ogp23wq55PB86gMbhxIdSPkljfpiywrWFRiAxcrzhzJJZP0ZeeZOuwbqPUSQpZLDe1J5iQUNZdI6pv76ZXCkkVqPa2qlrREBUb4qlvMCjaDAgSpXT3rR2ST9QaoWguMKrdDgfP4fL4b+BTz5LZYCbtcKxf0EfNXnB4ciMVT5IYHuWsMG3ikwiLWu24NCYXUBEW3aRrMC8lVcmJl2q3NekZ0JBV3KMp72/nmIsIlCc19yvcUY/Um2HorrBp240H0SOz+C6e0s+TmiCnbfCrnk8HzqAxuHEh1I+SWN+mLLCtYVGIDFyvOHMklk/Rl55k67Buo9RJClksN7UnmJBQ1l0jqm/vplcKSRWo9raqWtEQFRviqW8wKNoMCBKldPetHZJP1BqhaC4wqt0OB8/h8vhv4FPPktlgJu1wrF/QR81ecHhyIxVPkhge5awwbeKTCIta7bg0JhdQERbdpGswLyVVyYmXarc16RnQkFXcoynvb+eYiwiUJzX3K9xRj9SbYeiusGnbjQfRI7P4Lp7Sz5OaIKdt8KueTwfOoDG4cSHUj5JY36YssK1hUYgMXK84cySWT9GXnmTrsG6j1EkKWSw3tSeYkFDWXSOqb++mVwpJFaj2tqpa0RAVG+KpbzAo2gwIEqV0960dkk/UGqFoLjCq3Q4Hz+Hy+G/gU8+S2WAm7XCsX9BHzV5weHIjFU+SGB7lrDBt4pMIi1rtuDQmF1ARFt2kazAvJVXJiZdqtzXpGdCQVdyjKe9v55iLCJQnNfcr3FGP1Jth6K6waduNB9Ejs/guntLPk5ogp23wq55PB86gMbhxIdSPkljfpiywrWFRiAxcrzhzJJZP0ZeeZOuwbqPUSQpZLDe1J5iQUNZdI6pv76ZXCkkVqPa2qlrREBUb4qlvMCjaDAgSpXT3rR2ST9QaoWguMKrdDgfP4fL4b+BTz5LZYCbtcKxf0EfNXnB4ciMVT5IYHuWsMG3ikwiLWu24NCYXUBEW3aRrMC8lVcmJl2q3NekZ0JBV3KMp72/nmIsIlCc19yvcUY/Um2HorrBp240H0SOz+C6e0s+TmiCnbfCrnk8HzqAxuHEh1I+SWN+mLLCtYVGIDFyvOHMklk/Rl55k67Buo9RJClksN7UnmJBQ1l0jqm/vplcKSRWo9raqWtEQFRviqW8wKNoMCBKldPetHZJP1BqhaC4wqt0OB8/h8vhv4FPPktlgJu1wrF/QR81ecHhyIxVPkhge5awwbeKTCIta7bg0JhdQERbdpGswLyVVyYmXarc16RnQkFXcoynvb+eYiwiUJzX3K9xRj9SbYeiusGnbjQfRI7P4Lp7Sz5OaIKdt8KueTwfOoDG4cSHUj5JY36YssK1hUYgMXK84cySWT9GXnmTrsG6j1EkKWSw3tSeYkFDWXSOqb++mVwpJFaj2tqpa0RAVG+KpbzAo2gwIEqV0960dkk/UGqFoLjCq3Q4Hz+Hy+G/gU8+S2WAm7XCsX9BHzV5weHIjFU+SGB7lrDBt4pMIi1rtuDQmF1ARFt2kazAvJVXJiZdqtzXpGdCQVdyjKe9v55iLCJQnNfcr3FGP1Jth6K6waduNB9Ejs/guntLPk5ogp23wq55PB86gMbhxIdSPkljfpiywrWFRiAxcrzhzJJZP0ZeeZOuwbqPUSQpZLDe1J5iQUNZdI6pv76ZXCkkVqPa2qlrREBUb4qlvMCjaDAgSpXT3rR2ST9QaoWguMKrdDgfP4fL4b+BTz5LZYCbtcKxf0EfNXnB4ciMVT5IYHuWsMG3ikwiLWu24NCYXUBEW3aRrMC8lVcmJl2q3NekZ0JBV3KMp72/nmIsIlCc19yvcUY/Um2HorrBp240H0SOz+C6e0s+TmiCnbfCrnk8HzqAxuHEh1I+SWN+mLLCtYVGIDFyvOHMklk/Rl55k67Buo9RJClksN7UnmJCRFp0jqi7uphfLytaoNHQpW5MSVpyiJ+ytZxsPzNVkcLKqXhWT1xwhJepr553Tj1ThbPBqoFgVl5vgJGgqJ5/W0hVfKW2qIdpXWJwfouYoJuFZ1RZdpiqo4pxZWdxfIeRmJaIcWBhdI6fnIt4bW10fIOLkJGIeWxqdYaTlIp9dXR4fYGGiYqGfXZ0eYKIioWAfHt9foCBgoKBgH9/gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYGAf35+f4CCg4WEgHt2eH6HjIqDenZ3en+DiIyLg3ZsbXqLlpSHeG9wdX2EjJOTiHVkYXKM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i5CRiHlsanWGk5SKfXV0eH2BhomKhn12dHmCiIqFgHx7fX6AgYKCgYB/f4CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIA="></audio>
+    <audio id="tingAudio" preload="auto" src="data:audio/wav;base64,UklGRjQOAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAOAACA6dhzNUVwmcLFeBslmvDGYTROeKHHu2MUOLLwsVI3V4Cpya5PEk/H6pxGO2CIsMmePRVn1+CHP0Jpj7fGjC4egOLSdDtJcZe9wHkiK5jowWM6UnmfwrdlGz2v6K5VPFqApsSrUxlSwuOaSkBih63EnEIcadHah0NGao60wYszJYDbzHU/TXKVubx5KTGX4bxlP1V5nL2zZyJCq+GrWEBdgKO/qFYgVb3cmE5EZIeqv5pGI2rL04ZHSmyNsL2LOSuA1cd2RFFzlLW3ei83ldq4Z0NYepq5r2kpRqjaqFtFX4Chu6VZJ1i51pdSSWaGp7uYSipsxs6GS05tjK24ij4xgM/CdkhUdJKxtHo0PJTUtGlHW3qZtaxrL0qm1KVdSWGAn7eiWy1btdCVVUxohqS3l04wbcHIhU9Rb4yqtYlCNoDKvXdMV3WRrrB7OkGSzrFqS116l7GpbDROo86iYE1jgJyzoF4zXbHKk1hQaoWis5VRNW+9w4VSVHCLp7GIRzuAxLl4UFp1kKutez5FkcitbE9ge5Wupm06UaHJoGJQZYCar55gOGCuxZJbU2uFn6+UVDpwuL6FVldxiqSuiEtAgMC1eFNcdo+oqntDSZDDqm1SYnuUq6RvP1WexJ5kVGeAmaycYz1iq8CRXVZthZ2sklg/cbW6hFlacomhqodORYC7snlWX3eOpad8R02Pv6duVmR8kqihcENYnL+cZldpgJepmmVCZKi8kGBZboSbqZFaRHKxtoRbXXOJn6eHUkmAt655WWF3jaKkfEtQjrqkcFhmfJGln3FHWpq6mmhaa4CVpphnRmaluI9iXG+EmaaQXUhzrbKEXl90iJ2lhlVNgLOrelxjeIygonxPVI22onFbaHyQop1yS12YtphqXGyAlKSWaEpoorSOZF9whJikj19MdKqvg2BidYebooZYUICwqHpeZXmLnp99UleMs6ByXml8j6Cbc09fl7OWa19tgJKhlWpOaqCwjWZhcoOWoY5iUHWnrINiZHWHmaCGW1OArKV7YWd5ipydfVVai6+dc2BrfY6emXRSYpWvlW1hb4CRn5NrUWuerYxoY3ODlJ+NZFN1pamDZGZ2hpeehV1XgKmje2Npeoqam31YXIqsm3RibH2NnJd1VWSUrJNuY3CAkJ2SbVVtnKqLaWVzg5OdjGZWdqKmg2Zod4aWm4VgWYCmoHtla3qJmJl9W1+KqZl1ZG59jJqWdlhmkqmSb2VxgI+bkW5YbpqnimtndIOSm4toWXego4NoaXeGlJqEYlyApJ58Z2x6iJaXfV5hiaaYdWZvfYuYlHZbaJGmkXBncoCOmZBvWm+YpIlsaXWDkJmKaVx3nqGCamt4hZOYhGRfgKGcfGhte4iVln5gY4ijlnZocH2KlpN3XmmQo5BxaXOAjZeOcV1wlqKJbmp2go+XimteeJuegmtseYWSloRmYYCfmnxqb3uHk5R+YmWIoZR3anF+ipWReGBrj6GOcmp0gIyVjXJgcZWfiG9sd4KOlYlsYXmanIJtbnmFkJWEaGOAnZh8bHB8h5KTfmRnh5+Td2tyfomTkHhibI6fjXNsdYCLlI1zYnKTnYhwbXeCjZSIbmN5mJqCbm96hI+Tg2llgJuWfW1xfIaRkn5maYecknhtc36Iko95ZG6NnI10bXaAipOMdGRzkpuHcW54goyTiG9lepaZgm9weoSOkoNrZ4CZlX1ucnyGkJB+aGqGmpB5bnR+iJGOeWZvjJqMdW92gIqRi3RmdJGZh3JweIKLkYdwZ3qVl4JxcXqEjZGDbGmAl5N9cHN8hY+PfmpshpmPeW91foeQjXpocIuZi3Zwd4CJkIp1aHWQl4ZzcXmCi5CHcWh6k5WCcnJ7g4yPg25qgJaSfXF0fYWOjn5rbYWXjnpwdn6Hjox6anGKl4p3cXiAiI+Jdml2j5aGdHJ5goqPhnJqe5KUgXNze4OLjoJvbICUkX5ydX2FjY1/bW+FlY16cnZ+ho2Le2tyipWJd3J4gIiOiXdrd46UhXVzeoGJjoZzbHuRkoF0dHyDi42CcG2Ak5B+c3Z9hIyMf25whZSMenN3f4aNinttc4mUiXhzeYCHjYh3bHeNk4V2dHqBiY2FdG18j5GBdHV8g4qMgnFvgJGPfnR2fYSLi39vcYSSjHt0eH+FjIp7bnSIkoh4dHmAh4yIeG54jJKFdnV7gYiMhXVufI6QgXV2fIOJjIJycICQjn51d32Eiot/cHKEkYt7dHh/hYuJfG91iJGIeXV6gIaLh3lveIuQhHd1e4GHi4V2cHyNj4F2dnyCiYuCc3GAj41+dXh+hImKf3JzhJCKfHV5f4WKiHxwdoeQh3l1eoCGiod5cHmKj4R4dnuBh4qEdnF8jI6Bd3d9goiKgnRygI6MfnZ4foOJiX9zdIOPiXx2eX+EiYh8cnaHj4d6dnuAhYqGenF5iY6EeHd8gYaKhHdyfYyNgXd4fYKHiYJ1c4CNi353eX6DiIl/c3WDjol8d3p/hImHfHN3ho6Gend7gIWJhnpyeomNg3l3fIGGiYR4c32LjIF4eH2Ch4mCdnSAjIp/d3l+g4iIf3R2g42IfHd6f4SIh310eIaNhnt4e4CFiIV6c3qIjIN5eHyBhoiDeHR9iouBeHl9goaIgXZ1gIuJf3h6foOHh391doOMh314e3+EiIZ9dHiFjIV7eHyAhIiFe3R7iIuDenl9gYWIg3l1fYmKgXl5fYKGiIF3dYCLiX95en6Ch4d/dneDi4d9eHt/g4eGfXV5hYuFe3l8gISHhXt1e4eLg3p5fYGFh4N5dX2JioF5en6ChoeBeHaAioh/eXt+goaGf3d4goqGfXl7f4OHhX12eYWKhXx5fICEh4R7dnuHioN7en2BhIeDenZ+iImBenp+gYWHgXh3gImIf3p7f4KGhn93eIKKhn15fH+DhoV+d3qEioR8enyAhIaEfHZ8homCe3p9gYSGg3p3foiIgXp7foGFhoF5eICIh396e3+ChYZ/eHmCiYZ9enx/g4aFfnd6hImEfHp9gIOGhHx3fIaJgnt6fYGEhoJ7d36HiIF7e36BhIaBeXiAiId/enx/goWFf3h5goiFfnp8f4KFhH54e4SIhH17fYCDhYN8eHyFiIJ8e36BhIWCe3h+h4eBe3t+gYSFgXp5gIeGf3t8f4KFhX95eoKIhX57fX+ChYR+eHuDiIN9e32Ag4WDfXh9hYeCfHt+gYOFgnt5foaHgHt8foGEhYF6eYCHhn97fH+ChISAeXqCh4V+e31/goWEfnl7g4eDfXt9gIOFg315fYWHgnx8foGDhYJ8eX6GhoB8fH6BhIWBe3qAhoV/e3x/gYSEgHp7goeEfnt9gIKEhH55fIOHg318foCChIN9eX2EhoJ9fH6Ag4SCfHp+hYaAfHx/gYOEgXt6gIaFf3x9f4GEhIB6e4GGhH58fYCChIN+enyDhoN9fH6AgoSDfXp9hIaCfXx+gIOEgnx6f4WFgHx8f4GDhIF7eoCGhX98fX+Bg4SAe3uBhoR+fH2AgoSDf3p8g4aDfnx+gIKEgn16fYSGgX18foCDhIJ8en+FhYB9fX+Bg4SBfHuAhYR/fH1/gYODgHt8gYWDfnx+gIKDg397fYKFgn58foCChIJ+e36DhYF9fX6AgoSBfXt/hIWAfX1/gYODgXx7gIWEf319f4GDg4B7fIGFg399foCBg4N/e32ChYJ+fX6AgoOCfnt+g4WBfX1/gIKDgX17f4SEgH19f4GDg4F8fICEhH99fn+Bg4OAfHyBhYN/fX6AgYOCf3t9goWCfn1+gIKDgn57foOEgX59f4CCg4F9e3+EhIB9fX+BgoOBfXyAhIN/fX5/gYODgHx8gYSDf31+gIGDgn98fYKEgn59foCCg4J+fH6DhIF+fX+AgoOBfXx/g4SAfX5/gYKDgH18gISDgH1+f4GCg4B8fYGEg399foCBg4J/fH2ChIJ+fX+AgYOCfnx+g4SBfn1/gIKDgX58f4OEgH5+f4GCg4B9fICEg4B9fn+BgoKAfX2BhIJ/fX6AgYKCf3x+goSCfn5/gIGCgn58foKEgX5+f4CCgoF+fH+Dg4B+fn+BgoKAfX2Ag4OAfn5/gYKCgH19gYSCf35+gIGCgn99foKEgn9+f4CBgoF+fX6Cg4F+fn+AgoKBfn1/g4OAfn5/gIKCgH19gIODgH5+gIGCgoB9fYGDgn9+f4CBgoJ/fX6Bg4F/fn+AgYKBf31/goOBfn5/gIGCgX59f4ODgH5+f4CCgoB+fYCDgoB+foCBgoKAfX6Bg4J/fn+AgYKCf31+gYOBf35/gIGCgX99f4KDgX5+f4CBgoF+fX+Cg4B+fn+AgoKAfn2Ag4KAfn+AgYKCgH1+gYOCf35/gIGCgX99foGDgX9+f4CBgoF/fX+Cg4F/fn+AgYKBfn1/goKAfn5/gIGCgH5+gIKCgH5/gIGCgoB+foGDgn9+f4CBgoF/fX6Bg4F/fn+AgYKBf31/goOBf35/gIGCgX59f4KCgH5/f4CBgoB+foCCgoB+f4CBgYKAfn6BgoJ/fn+AgYKBf35+gYKBf35/gIGCgX9+f4KCgX9+f4CBgoF/fn+CgoB/f3+AgYKAfn6AgoKAfn+AgYGBgH5+gYKBf35/gIGBgX9+f4GCgX9+f4CBgYF/fn+BgoF/f3+AgYGBf35/goKAf3+AgIGBgH5+gIKCgH9/gICBgYB+foCCgX9/f4CBgYF/fn+BgoF/f3+AgYGBf35/gYKBf39/gIGBgX9+gIKCgH9/gICBgYB+foCCgoB/f4CAgYGAfn6AgoE="></audio>
+    <div id="callTimer"></div>
+    <div id="callBtnsRow" class="hidden">
+      <button id="btnMic" title="Mic" aria-label="Mic"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+      <button id="btnCam" title="Camera" aria-label="Camera"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></button>
+      <button id="btnEndCall"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/><line x1="2" y1="2" x2="22" y2="22"/></svg> End Call</button>
+    </div>
+    <div id="incomingBtns" class="hidden">
+      <button id="btnAnswer">✅ Answer</button>
+      <button id="btnReject">❌ Decline</button>
+    </div>
+  </div>
+</div>
+<div id="notifBanner" class="hidden"><div class="av" id="nbAv">B</div><div style="flex:1;min-width:0"><b id="nbName">-</b><span id="nbText">-</span></div></div>
+<script>
+var API = 'https://family-chat-mojahid-poribar.vercel.app';
+var token = localStorage.getItem('fc_token') || '';
+var me = null, users = [], presence = {}, groupName = 'Bondhon Group';
+var chatId = null, messages = [], total = 0, lastMsgKey = '', unread = JSON.parse(localStorage.getItem('fc_unread') || '{}');
+// Home screen is the chat list (view 'list'). A chat opens only when the
+// user taps it (view 'chat'); the Bondhon Group is one item in the list,
+// never force-opened. chatList holds the /api/chats data (last message +
+// unread per chat).
+var view = 'list', chatList = null, lastChatListFetch = 0;
+function isGroup(cid){ return cid === 'group' || (cid && cid.indexOf('group-') === 0); }
+function groupNameFor(cid){
+  if (cid === 'group') return groupName;
+  var g = (chatList && chatList.groups || []).find(function(x){ return x.chatId === cid; });
+  return g ? g.name : groupName;
+}
+function badgeFor(cid){
+  if (chatList) {
+    var all = (chatList.groups || []).concat(chatList.dms || []);
+    var it = all.find(function(x){ return x.chatId === cid; });
+    if (it) return it.unread || 0;
+  }
+  return unread[cid] || 0;
+}
+var pollTimer = null, lastUsersFetch = 0, lastTypingSent = 0, seenTimer = null;
+var bootAt = Date.now();
+var notifiedIds = {};
+var lastMissedCallId = '';
+var EMOJIS = ['😀','😂','❤️','👍','🙏','😊','🎉','😢','😮','🔥','👏','🤲','🌙','☕','📱','✈️'];
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmtTime(ts){ var d=new Date(ts); var h=d.getHours(), m=('0'+d.getMinutes()).slice(-2); var ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+m+' '+ap; }
+function fmtDay(ts){ var d=new Date(ts); return d.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }
+function fmtDur(s){ s=Math.max(0,Math.round(s||0)); return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+function notifOn(){ return localStorage.getItem('fc_notify') !== '0'; }
+function soundOn(){ return localStorage.getItem('fc_sound') !== '0'; }
+function soundVol(){ var v=parseInt(localStorage.getItem('fc_volume')||'80',10); return isNaN(v)?0.8:Math.max(0,Math.min(100,v))/100; }
+function photoUrl(u){ return (u && u.photo) ? API + '/api/photo?id=' + u.id + '&t=' + encodeURIComponent(token) : ''; }
+function avatarHTML(u, bg){ var p=photoUrl(u); if(p) return '<img src="'+p+'" alt="">'; return esc((u.name||'?').charAt(0)); }
+function isPhoneLogin(v){ return v && v.indexOf('@') < 0; }
+function contactLines(u){
+  var h='';
+  if (u.phone) h += '<div class="line">Phone: <b>'+esc(u.phone)+'</b></div>';
+  if (u.login) h += '<div class="line">'+(isPhoneLogin(u.login)?'Phone':'Email')+': <b>'+esc(u.login)+'</b></div>';
+  return h;
+}
+function api(p, method, body, opts){
+  opts = opts || {};
+  var tries = opts.retry === false ? 1 : 2;
+  var timeoutMs = opts.timeoutMs || 20000;
+  function attempt(n){
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var o = { method: method || 'GET', headers: { 'Content-Type': 'application/json' } };
+    if (token) o.headers['Authorization'] = 'Bearer ' + token;
+    if (body) o.body = JSON.stringify(body);
+    if (ctrl) o.signal = ctrl.signal;
+    var timer = null;
+    if (ctrl) timer = setTimeout(function(){ ctrl.abort(); }, timeoutMs);
+    return fetch(API + p, o).then(function(r){
+      if (timer) clearTimeout(timer);
+      return r.text().then(function(t){
+        var j = {};
+        try { j = t ? JSON.parse(t) : {}; } catch(e) { j = {}; }
+        if (!r.ok) throw new Error((j && j.error) || ('Server error ' + r.status + '. Please try again.'));
+        return j;
+      });
+    }).catch(function(e){
+      if (timer) clearTimeout(timer);
+      var msg = (e && e.message) || '';
+      var netFail = e && (e.name === 'AbortError' || e.name === 'TypeError' || /Failed to fetch|NetworkError|Load failed/i.test(msg));
+      if (netFail && n < tries) return new Promise(function(res){ setTimeout(function(){ res(attempt(n+1)); }, 1500); });
+      if (e && e.name === 'AbortError') throw new Error('Server is taking too long. Check your internet and tap again.');
+      if (netFail) throw new Error('Could not reach the server. Check your internet connection and tap again.');
+      throw e;
+    });
+  }
+  return attempt(1);
+}
+function isOnline(uid){ var p = presence[uid]; return p && (Date.now() - p.at < 30000); }
+function otherMembers(){ return users.filter(function(u){ return u.id !== (me && me.id) && !u.blocked; }); }
+function chatTitle(){
+  if (!chatId) return 'Bondhon Chat';
+  if (isGroup(chatId)) return groupNameFor(chatId);
+  var u = users.find(function(x){ return dmId(x.id) === chatId; });
+  return u ? u.name : 'Chat';
+}
+function dmId(uid){ return 'dm-' + [me.id, uid].sort().join('-'); }
+function ticks(m){
+  if (m.senderId !== me.id) return '';
+  var others = isGroup(chatId) ? otherMembers() : users.filter(function(u){ return dmId(u.id) === chatId; });
+  if (!others.length) return ' <span class="tk">✓</span>';
+  var seenBy = m.seenBy || {}, seenAt = m.seenAt || {};
+  var allSeen = others.every(function(o){ return seenBy[o.id]; });
+  if (allSeen) {
+    var last = Math.max.apply(null, others.map(function(o){ return seenAt[o.id] || 0; }));
+    return ' <span class="tk blue">✓✓</span><span class="seen">Seen ' + fmtTime(last) + '</span>';
+  }
+  var anyDel = (m.deliveredTo || []).some(function(id){ return others.some(function(o){ return o.id === id; }); });
+  return anyDel ? ' <span class="tk">✓✓</span>' : ' <span class="tk">✓</span>';
+}
+function lastPreview(last, isGrp){
+  if (!last) return 'No messages yet';
+  var txt = last.kind === 'voice' ? '🎤 Voice message' : (last.text || '');
+  if (isGrp && last.senderName) txt = last.senderName + ': ' + txt;
+  return txt.length > 42 ? txt.slice(0, 42) + '…' : txt;
+}
+function renderList(){
+  // Groups section: the built-in Bondhon Group plus any created group.
+  var groups = (chatList && chatList.groups) || [{ id: 'group', chatId: 'group', name: groupName, builtin: true, lastMessage: null, unread: unread['group'] || 0 }];
+  var gh = '';
+  groups.forEach(function(g){
+    var b = badgeFor(g.chatId);
+    gh += '<div class="item' + (chatId === g.chatId ? ' on' : '') + '" data-chat="' + g.chatId + '"><div class="av" style="background:#229ED9">👨‍👩‍👧‍👦</div><div class="nm"><b>' + esc(g.name) + '</b><span>' + esc(lastPreview(g.lastMessage, true)) + (g.lastMessage ? ' · ' + fmtTime(g.lastMessage.createdAt) : '') + '</span></div>' + (b ? '<span class="badge">' + b + '</span>' : '') + '</div>';
+  });
+  $('groupItems').innerHTML = gh;
+  // Personal section: every member. Tapping a name opens that 1-to-1 chat
+  // (even with no messages yet - that is how a new personal chat starts).
+  var dms = (chatList && chatList.dms) || [];
+  var mh = '';
+  var listed = {};
+  dms.forEach(function(d){
+    listed[d.userId] = true;
+    var u = users.find(function(x){ return x.id === d.userId; }) || { id: d.userId, name: d.name, color: d.color };
+    var b = badgeFor(d.chatId);
+    mh += '<div class="item' + (chatId === d.chatId ? ' on' : '') + '" data-chat="' + d.chatId + '" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color || '#229ED9') + '">' + avatarHTML(u) + (d.online ? '<span class="dot"></span>' : '') + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + (d.lastMessage ? esc(lastPreview(d.lastMessage, false)) + ' · ' + fmtTime(d.lastMessage.createdAt) : (d.online ? 'Online' : 'Offline')) + '</span></div>' + (b ? '<span class="badge">' + b + '</span>' : '') + '</div>';
+  });
+  // Members without a DM row yet (e.g. before the first /api/chats load).
+  users.forEach(function(u){
+    if (u.id === me.id || u.blocked || listed[u.id]) return;
+    var cid = dmId(u.id);
+    var b = badgeFor(cid);
+    mh += '<div class="item' + (chatId === cid ? ' on' : '') + '" data-chat="' + cid + '" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color || '#229ED9') + '">' + avatarHTML(u) + (isOnline(u.id) ? '<span class="dot"></span>' : '') + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + (isOnline(u.id) ? 'Online' : 'Offline') + '</span></div>' + (b ? '<span class="badge">' + b + '</span>' : '') + '</div>';
+  });
+  $('memberItems').innerHTML = mh || '<div style="padding:10px 14px;color:#888;font-size:13px">No one has joined yet. Ask people to register in this app.</div>';
+  document.querySelectorAll('#groupItems .item, #memberItems .item').forEach(function(el){
+    el.onclick = function(){ openChat(el.getAttribute('data-chat')); };
+  });
+}
+function loadChatList(){
+  var now = Date.now();
+  if (now - lastChatListFetch < 4000) return;
+  lastChatListFetch = now;
+  api('/api/chats').then(function(d){
+    chatList = d;
+    if (d.groupName) groupName = d.groupName;
+    renderList();
+  }).catch(function(){});
+}
+// ---- Home (chat list) <-> chat navigation, incl. the back button ----
+function renderView(){
+  if (window.innerWidth <= 640) {
+    $('list').classList.toggle('hideM', view !== 'list');
+    $('chat').classList.toggle('hideM', view !== 'chat');
+  } else {
+    $('list').classList.remove('hideM');
+    $('chat').classList.remove('hideM');
+  }
+}
+function showList(fromPop){
+  view = 'list';
+  if (typeof cancelRec === 'function') cancelRec();
+  renderView(); renderList(); renderMsgs();
+  if (!fromPop && window.history && window.history.state && window.history.state.view === 'chat') { try { history.back(); } catch(e){} }
+}
+function openChat(cid, fromPop){
+  if (!cid) return;
+  chatId = cid; view = 'chat'; messages = []; lastMsgKey = '';
+  updateCallBtns();
+  unread[cid] = 0; localStorage.setItem('fc_unread', JSON.stringify(unread));
+  renderView(); renderList(); renderMsgs();
+  if (!fromPop && window.history && window.history.pushState) { try { history.pushState({ view: 'chat', chatId: cid }, ''); } catch(e){} }
+  pollNow();
+}
+// Phone back button (Android) and the header arrow share this: a chat
+// goes back to the list, the list exits the app, never logs out.
+var backButtonReady = false;
+function goBack(){
+  if (call) return; // never drop a call with the back button
+  if (!$('settings').classList.contains('hidden')) { hideSettings(); return; }
+  if (!$('admin').classList.contains('hidden')) { location.hash = ''; showMain(); return; }
+  if (!$('groupModal').classList.contains('hidden')) { $('groupModal').classList.add('hidden'); return; }
+  if (!$('profileModal').classList.contains('hidden')) { $('profileModal').classList.add('hidden'); return; }
+  if (view === 'chat') { showList(); return; }
+  var AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (AppP) { try { AppP.exitApp(); } catch(e){} }
+}
+function setupBackButton(){
+  if (backButtonReady) return;
+  var AppP = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!AppP) return;
+  backButtonReady = true;
+  try { AppP.addListener('backButton', function(){ goBack(); }); } catch(e){}
+}
+window.addEventListener('popstate', function(e){
+  if (e.state && e.state.view === 'chat' && e.state.chatId) openChat(e.state.chatId, true);
+  else if (view === 'chat') showList(true);
+});
+window.addEventListener('resize', function(){ if (me) renderView(); });
+function voiceHTML(m){
+  if (m.pendingLocal) return '<div class="vmsg"><button class="vplay" data-local="1" data-mid="'+m.id+'">▶</button><span class="vdur">'+fmtDur(m.duration)+'</span><div class="vbars">'+voiceBars()+'</div></div>';
+  return '<div class="vmsg"><button class="vplay" data-audio="'+esc(m.audioId||'')+'" data-mid="'+m.id+'">▶</button><span class="vdur">'+fmtDur(m.duration)+'</span><div class="vbars">'+voiceBars()+'</div></div>';
+}
+function voiceBars(){ var h=''; var hs=[10,18,8,20,14,22,9,16,12,20,8,14]; for(var i=0;i<hs.length;i++) h+='<i style="height:'+hs[i]+'px"></i>'; return h; }
+function renderMsgs(){
+  var box = $('msgs');
+  // Home (chat list) on a wide screen: the chat pane shows an empty state
+  // instead of a chat. The composer stays hidden until a chat opens.
+  var composerHidden = !chatId;
+  $('composer').classList.toggle('hidden', composerHidden);
+  $('emojis').classList.toggle('hidden', composerHidden);
+  $('recBar').classList.toggle('hidden', composerHidden);
+  if (!chatId) {
+    box.innerHTML = '<div style="text-align:center;color:#888;margin-top:60px;line-height:1.8"><div style="font-size:44px">💬</div><b style="font-size:17px;color:#555">Bondhon Chat</b><br>Select a chat from the list to start messaging.<br>Tap a name under Personal, or Bondhon Group.</div>';
+    $('chatTitle').textContent = 'Bondhon Chat';
+    $('chatStatus').textContent = '';
+    $('chatAv').innerHTML = '👨‍👩‍👧‍👦'; $('chatAv').style.background = '#229ED9';
+    updateCallBtns();
+    return;
+  }
+  var atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  var h = '', lastDay = '';
+  messages.forEach(function(m){
+    var day = fmtDay(m.createdAt);
+    if (day !== lastDay) { h += '<div class="day">' + day + '</div>'; lastDay = day; }
+    var out = m.senderId === me.id;
+    var u = users.find(function(x){ return x.id === m.senderId; });
+    var color = (u && u.color) || '#229ED9';
+    var pend = m.pending ? ' pending' : '';
+    if (m.deleted) {
+      h += '<div class="msg ' + (out ? 'out' : 'in') + ' deleted">This message was deleted<span class="tm">' + fmtTime(m.createdAt) + '</span></div>';
+    } else if (m.kind === 'voice') {
+      h += '<div class="msg ' + (out ? 'out' : 'in') + pend + '">' + (isGroup(chatId) && !out ? '<div class="who" style="color:' + color + '">' + esc(m.senderName) + '</div>' : '') + voiceHTML(m) + (out ? '<span class="del" data-del="' + m.id + '" title="Delete">✕</span>' : '') + '<span class="tm">' + fmtTime(m.createdAt) + ticks(m) + '</span></div>';
+    } else {
+      h += '<div class="msg ' + (out ? 'out' : 'in') + pend + '">' + (isGroup(chatId) && !out ? '<div class="who" style="color:' + color + '">' + esc(m.senderName) + '</div>' : '') + esc(m.text) + (out ? '<span class="del" data-del="' + m.id + '" title="Delete">✕</span>' : '') + '<span class="tm">' + fmtTime(m.createdAt) + ticks(m) + '</span></div>';
+    }
+  });
+  if (!messages.length) h = '<div style="text-align:center;color:#888;margin-top:40px">No messages yet.<br>Send the first message.</div>';
+  box.innerHTML = h;
+  if (atBottom) box.scrollTop = box.scrollHeight;
+  document.querySelectorAll('[data-del]').forEach(function(el){
+    el.onclick = function(){
+      if (!confirm('Delete this message for everyone?')) return;
+      api('/api/messages?chatId=' + encodeURIComponent(chatId) + '&id=' + el.getAttribute('data-del'), 'DELETE').then(pollNow).catch(function(e){ alert(e.message); });
+    };
+  });
+  document.querySelectorAll('.vplay').forEach(function(el){ el.onclick = function(ev){
+    var m = messages.find(function(x){ return x.id === el.getAttribute('data-mid'); });
+    if (m && m.failed && m._blob) { ev.stopPropagation(); var blob = m._blob, dur = m.duration; messages = messages.filter(function(x){ return x.id !== m.id; }); renderMsgs(); sendVoice(blob, dur); return; }
+    playVoice(el);
+  }; });
+  var peer = isGroup(chatId) ? null : users.find(function(x){ return dmId(x.id) === chatId; });
+  var av = $('chatAv');
+  if (peer) { var p = photoUrl(peer); av.innerHTML = p ? '<img src="'+p+'" alt="">' : esc(peer.name.charAt(0)); av.style.background = peer.color || '#229ED9'; }
+  else { av.innerHTML = '👨‍👩‍👧‍👦'; av.style.background = '#229ED9'; }
+  $('chatTitle').textContent = chatTitle();
+  updateCallBtns();
+  var st = '';
+  if (isGroup(chatId)) { var on = otherMembers().filter(function(u){ return isOnline(u.id); }).length; st = on ? on + ' online' : users.length + ' members'; }
+  else { var u2 = users.find(function(x){ return dmId(x.id) === chatId; }); st = u2 ? (isOnline(u2.id) ? 'Online' : 'Offline') : ''; }
+  $('chatStatus').textContent = st;
+  var tUsers = Object.keys(presence).filter(function(uid){ return uid !== me.id && presence[uid].typingChatId === chatId && (Date.now() - (presence[uid].typingAt || 0) < 6000); }).map(function(uid){ var u = users.find(function(x){ return x.id === uid; }); return u ? u.name : ''; }).filter(Boolean);
+  $('typing').textContent = tUsers.length ? tUsers.join(', ') + ' is typing...' : '';
+}
+function markSeen(){
+  var hasUnseen = messages.some(function(m){ return m.senderId !== me.id && !m.deleted && !(m.seenBy || {})[me.id]; });
+  if (hasUnseen) api('/api/seen', 'POST', { chatId: chatId }).then(function(){ pollNow(); }).catch(function(){});
+}
+function pollNow(){
+  var withUsers = (Date.now() - lastUsersFetch > 30000);
+  if (withUsers) lastUsersFetch = Date.now();
+  // On the home (chat list) there is no open chat: sync with the group
+  // only for presence + incoming calls, and refresh the list instead.
+  // Never mark anything seen from the list - only an open chat marks seen.
+  return api('/api/sync', 'POST', { chatId: chatId || 'group', withUsers: withUsers }).then(function(d){
+    groupName = d.groupName || groupName;
+    presence = d.presence || {};
+    if (d.users) users = d.users;
+    if (view === 'list') { loadChatList(); renderList(); }
+    else {
+      var newMsgs = d.messages || [];
+      var key = newMsgs.map(function(m){ return m.id + ':' + (m.deleted ? 'd' : '') + ':' + (m.kind||'t') + ':' + Object.keys(m.seenBy || {}).length + ':' + (m.deliveredTo || []).length; }).join('|');
+      var hadIncoming = newMsgs.some(function(m){ return m.senderId !== me.id && !m.deleted; });
+      var prevCount = messages.length;
+      messages = newMsgs;
+      if (key !== lastMsgKey) { lastMsgKey = key; renderMsgs(); renderList(); }
+      if (hadIncoming && newMsgs.length !== prevCount) {
+        clearTimeout(seenTimer); seenTimer = setTimeout(markSeen, 800);
+      }
+    }
+    $('hdrSub').textContent = groupName + ' - ' + users.length + ' people';
+    if (d.call) handleCallSignal(d.call);
+  }).catch(function(e){
+    if (e.message && e.message.indexOf('log in') >= 0) logout();
+  });
+}
+var pollRunning = false, visBound = false;
+function pollLoop(){
+  if (!me) return;
+  pollRunning = true;
+  pollNow().finally(function(){
+    pollRunning = false;
+    if (!me) return;
+    pollTimer = setTimeout(pollLoop, document.hidden ? 5000 : 1000);
+  });
+}
+function startPolling(){
+  stopPolling();
+  pollLoop();
+  if (!visBound) {
+    visBound = true;
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden && me) pollNow(); });
+  }
+}
+function stopPolling(){ if (pollTimer) clearTimeout(pollTimer); pollTimer = null; }
+// ---- Notifications: popup banner + ting sound, all chats ----
+var updatesTimer = null;
+function playTing(){
+  if (!soundOn()) return;
+  try {
+    var a = $('tingAudio'); a.volume = soundVol();
+    var p = a.play(); if (p && p.catch) p.catch(function(){ tingBeep(); });
+  } catch(e){ tingBeep(); }
+}
+function tingBeep(){
+  try {
+    if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ringCtx.state === 'suspended') ringCtx.resume();
+    if (ringCtx.state !== 'running') return;
+    [1250, 1560].forEach(function(f, i){
+      var o = ringCtx.createOscillator(), g = ringCtx.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ringCtx.destination);
+      var t = ringCtx.currentTime + i * 0.16;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.14 * soundVol() + 0.01, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.start(t); o.stop(t + 0.16);
+    });
+  } catch(e){}
+}
+var bannerTimer = null;
+function showNotifBanner(title, text, cid, avatarUser){
+  var b = $('notifBanner');
+  $('nbName').textContent = title;
+  $('nbText').textContent = text;
+  var av = $('nbAv');
+  if (avatarUser) { var p = photoUrl(avatarUser); av.innerHTML = p ? '<img src="'+p+'" alt="">' : esc(avatarUser.name.charAt(0)); av.style.background = avatarUser.color || '#229ED9'; }
+  b.classList.remove('hidden');
+  b.onclick = function(){ b.classList.add('hidden'); if (cid) { hideSettings(); openChat(cid); } };
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(function(){ b.classList.add('hidden'); }, 6000);
+}
+// ---- Real Android notifications (Capacitor LocalNotifications) ----
+// The Web Notification API does NOT exist in an Android WebView, so
+// 'Notification' in window is false on this phone and the old code showed
+// "Notifications are not supported on this phone." LocalNotifications posts
+// a real Android notification through the native layer instead, so it
+// works when the app is in the background too.
+function localNotifPlugin(){
+  try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications; } catch(e){ return null; }
+}
+function pushPlugin(){
+  try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications; } catch(e){ return null; }
+}
+var localNotifReady = false;
+function notifyLocal(title, text, extra, opts){
+  var LN = localNotifPlugin();
+  if (!LN) return false;
+  try {
+    var n = { id: (opts && opts.id) || (Date.now() % 1000000000), title: title, body: text, extra: extra || {}, smallIcon: 'ic_launcher', autoCancel: true };
+    if (opts && opts.ongoing) n.ongoing = true;
+    LN.schedule({ notifications: [n] }).catch(function(){});
+    return true;
+  } catch(e){ return false; }
+}
+function cancelLocalNotif(id){
+  var LN = localNotifPlugin();
+  if (LN && id) { try { LN.cancel({ notifications: [{ id: id }] }).catch(function(){}); } catch(e){} }
+}
+var incomingCallNotifId = 0;
+function setupLocalNotif(){
+  if (localNotifReady) return;
+  var LN = localNotifPlugin();
+  if (!LN) return;
+  localNotifReady = true;
+  try {
+    LN.addListener('localNotificationActionPerformed', function(ev){
+      var ex = (ev && ev.notification && ev.notification.extra) || {};
+      if (ex.kind === 'call') { pollNow(); return; }
+      if (ex.chatId) { hideSettings(); openChat(ex.chatId); }
+    });
+  } catch(e){}
+}
+function setupPush(){
+  var PN = pushPlugin();
+  if (!PN) return;
+  try {
+    PN.addListener('registration', function(t){
+      if (t && t.value) api('/api/push', 'POST', { token: t.value }).catch(function(){});
+    });
+    PN.addListener('registrationError', function(){});
+    PN.addListener('pushNotificationReceived', function(n){
+      var d = (n && n.data) || {};
+      if (d.type === 'call') { pollNow(); }
+      else if (d.chatId) { pollUpdates(); }
+    });
+    PN.addListener('pushNotificationActionPerformed', function(n){
+      var d = (n && n.notification && n.notification.data) || {};
+      if (d.chatId) { hideSettings(); openChat(d.chatId); }
+      if (d.type === 'call') pollNow();
+    });
+    PN.requestPermissions().then(function(r){
+      if (r && r.receive === 'granted') { PN.register().catch(function(){}); }
+    }).catch(function(){});
+  } catch(e){}
+}
+function notifyMessage(u){
+  if (!notifOn()) return;
+  var title = u.senderName;
+  var text = u.kind === 'voice' ? '🎤 Voice message (' + fmtDur(u.duration) + ')' : u.text;
+  var sender = users.find(function(x){ return x.id === u.senderId; });
+  playTing();
+  showNotifBanner(title, text, u.chatId, sender);
+  if (document.hidden) {
+    // Real Android notification when the app is in the background.
+    // Incoming calls get an ongoing notification that stays until the
+    // call is answered, declined or ended.
+    var isCall = /Incoming (video|voice) call/.test(text);
+    var extra = { chatId: u.chatId, kind: isCall ? 'call' : 'message' };
+    if (isCall) { incomingCallNotifId = (Date.now() % 1000000000); notifyLocal('Bondhon Chat - ' + title, text, extra, { ongoing: true, id: incomingCallNotifId }); }
+    else if (!notifyLocal('Bondhon Chat - ' + title, text, extra)) {
+      // Fallback for the web version (desktop/mobile browser).
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try { new Notification('Bondhon Chat - ' + title, { body: text }); } catch(e){}
+      }
+    }
+  }
+}
+function pollUpdates(){
+  if (!me) return;
+  api('/api/updates', 'POST', {}).then(function(d){
+    (d.updates || []).forEach(function(u){
+      if (!u || !u.id || u.senderId === me.id) return;
+      if (u.createdAt < bootAt) return;
+      if (notifiedIds[u.id]) return;
+      notifiedIds[u.id] = 1;
+      if (u.chatId !== chatId) { unread[u.chatId] = (unread[u.chatId] || 0) + 1; localStorage.setItem('fc_unread', JSON.stringify(unread)); renderList(); }
+      notifyMessage(u);
+    });
+    if (d.call) handleCallSignal(d.call);
+  }).catch(function(){});
+}
+function startUpdates(){
+  if (updatesTimer) clearInterval(updatesTimer);
+  updatesTimer = setInterval(function(){ if (me) pollUpdates(); }, document.hidden ? 30000 : 10000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && me) pollUpdates(); });
+}
+function showMain(){
+  $('auth').classList.add('hidden'); $('main').classList.remove('hidden');
+  $('admin').classList.add('hidden'); $('settings').classList.add('hidden');
+  $('btnSettings').classList.remove('hidden'); $('btnLogout').classList.remove('hidden');
+  // Home is the chat list - no chat is open until the user taps one.
+  view = 'list'; chatId = null; messages = []; lastMsgKey = '';
+  renderView(); renderList(); renderMsgs(); loadChatList();
+  setupLocalNotif(); setupPush(); setupBackButton();
+  startPolling(); startUpdates(); pollNow();
+}
+function hideSettings(){ $('settings').classList.add('hidden'); if (me) { $('main').classList.remove('hidden'); $('btnSettings').classList.remove('hidden'); renderView(); } }
+function logout(){
+  token = ''; me = null; localStorage.removeItem('fc_token');
+  api('/api/auth/logout', 'POST', {}).catch(function(){});
+  stopPolling(); if (updatesTimer) clearInterval(updatesTimer); location.reload();
+}
+function doAuth(isReg){
+  var name = $('inName').value.trim(), login = $('inLogin').value.trim(), pass = $('inPass').value;
+  $('authErr').textContent = '';
+  if (isReg && !name) { $('authErr').textContent = 'Enter your name'; return; }
+  if (!login || !pass) { $('authErr').textContent = 'Enter your email/phone and password'; return; }
+  $('btnGo').textContent = 'Please wait...'; $('btnGo').disabled = true;
+  api(isReg ? '/api/auth/register' : '/api/auth/login', 'POST', { name: name, login: login, password: pass }).then(function(d){
+    token = d.token; localStorage.setItem('fc_token', token); me = d.user;
+    if (d.isOwner) alert('You are the Owner/Admin. Now the rest of the group can register on their own phones.');
+    setupLocalNotif(); setupPush();
+    if (location.hash === '#management') { showAdmin(); } else { showMain(); }
+  }).catch(function(e){
+    var m = e.message || '';
+    if (/already exists/i.test(m)) m = 'An account with this email/phone already exists. Please tap Log In instead.';
+    $('authErr').textContent = m;
+  }).finally(function(){ $('btnGo').textContent = isReg ? 'Create Account' : 'Log In'; $('btnGo').disabled = false; });
+}
+var isRegMode = false;
+function setMode(reg){
+  isRegMode = reg;
+  $('tabLogin').classList.toggle('on', !reg); $('tabReg').classList.toggle('on', reg);
+  $('regNameWrap').classList.toggle('hidden', !reg);
+  // Forgot Password stays visible in BOTH modes - a user who forgot their
+  // password must find it on the welcome page, whichever tab is open.
+  $('recoveryBox').classList.add('hidden'); $('btnGo').classList.remove('hidden');
+  $('btnGo').textContent = reg ? 'Create Account' : 'Log In';
+}
+$('tabLogin').onclick = function(){ setMode(false); };
+$('tabReg').onclick = function(){ setMode(true); };
+$('btnGo').onclick = function(){ doAuth(isRegMode); };
+$('inPass').addEventListener('keydown', function(e){ if (e.key === 'Enter') doAuth(isRegMode); });
+// ---- Forgot Password / Owner-based recovery (no email is ever sent) ----
+function showRecovery(show){
+  $('recoveryBox').classList.toggle('hidden', !show);
+  $('btnGo').classList.toggle('hidden', show);
+  $('inLogin').classList.toggle('hidden', show);
+  $('inPass').classList.toggle('hidden', show);
+  $('forgotWrap').classList.toggle('hidden', show);
+  $('recMsg').textContent = '';
+  if (show) $('inRecLogin').focus();
+}
+$('lnkForgot').onclick = function(e){ e.preventDefault(); showRecovery(true); };
+$('lnkRecBack').onclick = function(e){ e.preventDefault(); showRecovery(false); };
+$('btnRecSend').onclick = function(){
+  var login = $('inRecLogin').value.trim();
+  if (!login) { $('recMsg').style.color = '#d32f2f'; $('recMsg').textContent = 'Enter your email or phone number'; return; }
+  $('btnRecSend').textContent = 'Please wait...'; $('btnRecSend').disabled = true;
+  api('/api/recovery', 'POST', { login: login }).then(function(){
+    $('recMsg').style.color = '#2e7d32';
+    $('recMsg').textContent = 'If this email or phone is registered, your request has been sent to the Owner. Contact the Owner for your new temporary password, then log in and change it in Settings.';
+  }).catch(function(e){ $('recMsg').style.color = '#d32f2f'; $('recMsg').textContent = e.message; })
+  .finally(function(){ $('btnRecSend').textContent = 'Send Recovery Request'; $('btnRecSend').disabled = false; });
+};
+$('inRecLogin').addEventListener('keydown', function(e){ if (e.key === 'Enter') $('btnRecSend').click(); });
+$('btnLogout').onclick = logout;
+$('btnSettings').onclick = function(){ openSettings(); };
+// ---- Profile modal ----
+function openProfile(uid){
+  var u = users.find(function(x){ return x.id === uid; });
+  if (!u) return;
+  var on = isOnline(u.id);
+  var h = '<div class="av" style="background:' + esc(u.color||'#229ED9') + '">' + avatarHTML(u) + '</div>';
+  h += '<h2>' + esc(u.name) + '</h2>';
+  h += '<div class="line"><span class="' + (on ? 'on' : 'off') + '">' + (on ? '● Online' : '○ Offline') + '</span> · ' + esc(u.role === 'owner' ? 'Owner' : 'Member') + '</div>';
+  h += contactLines(u);
+  if (u.id === me.id) h += '<div><button class="btn-blue" id="profEdit">Edit Profile</button><button class="btn-grey" id="profClose">Close</button></div>';
+  else h += '<div><button class="btn-blue" id="profMsg">Message</button><button class="btn-grey" id="profClose">Close</button></div>';
+  $('profileCard').innerHTML = h;
+  $('profileModal').classList.remove('hidden');
+  $('profClose').onclick = function(){ $('profileModal').classList.add('hidden'); };
+  var pe = $('profEdit'); if (pe) pe.onclick = function(){ $('profileModal').classList.add('hidden'); openSettings(); };
+  var pm = $('profMsg'); if (pm) pm.onclick = function(){ $('profileModal').classList.add('hidden'); openChat(dmId(u.id)); };
+}
+function openGroupProfile(){
+  var h = '<div class="av" style="background:#229ED9">👨‍👩‍👧‍👦</div>';
+  h += '<h2>' + esc(chatTitle()) + '</h2>';
+  h += '<div class="line">' + users.length + ' people · Group chat</div>';
+  h += '<div class="mrow">';
+  users.forEach(function(u){
+    h += '<div class="item" data-uid="' + u.id + '"><div class="av" style="background:' + esc(u.color||'#229ED9') + '">' + avatarHTML(u) + '</div><div class="nm"><b>' + esc(u.name) + '</b><span>' + esc(u.phone || u.login || '') + ' · ' + (isOnline(u.id) ? 'Online' : 'Offline') + '</span></div></div>';
+  });
+  h += '</div><div><button class="btn-grey" id="profClose">Close</button></div>';
+  $('profileCard').innerHTML = h;
+  $('profileModal').classList.remove('hidden');
+  $('profClose').onclick = function(){ $('profileModal').classList.add('hidden'); };
+  document.querySelectorAll('#profileCard .item').forEach(function(el){
+    el.onclick = function(){ var id = el.getAttribute('data-uid'); $('profileModal').classList.add('hidden'); if (id !== me.id) openProfile(id); };
+  });
+}
+$('chatHead').onclick = function(e){ if (e.target.closest('#callBtns') || e.target.closest('#btnBackChat')) return; if (isGroup(chatId)) openGroupProfile(); else { var u = users.find(function(x){ return dmId(x.id) === chatId; }); if (u) openProfile(u.id); } };
+$('btnBackChat').onclick = function(e){ e.stopPropagation(); goBack(); };
+$('btnNewGroup').onclick = function(){ $('inGroupName').value = ''; $('groupModal').classList.remove('hidden'); setTimeout(function(){ $('inGroupName').focus(); }, 50); };
+$('btnGroupCancel').onclick = function(){ $('groupModal').classList.add('hidden'); };
+$('btnGroupCreate').onclick = function(){
+  var name = $('inGroupName').value.trim();
+  if (!name) { alert('Enter a group name'); return; }
+  $('btnGroupCreate').disabled = true;
+  api('/api/groups', 'POST', { name: name }).then(function(d){
+    $('groupModal').classList.add('hidden');
+    lastChatListFetch = 0; loadChatList();
+    if (d.group) openChat(d.group.chatId);
+  }).catch(function(e){ alert(e.message || 'Could not create the group.'); }).finally(function(){ $('btnGroupCreate').disabled = false; });
+};
+$('profileModal').onclick = function(e){ if (e.target.id === 'profileModal') $('profileModal').classList.add('hidden'); };
+// ---- Settings ----
+function openSettings(){
+  if (!me) return;
+  $('main').classList.add('hidden'); $('admin').classList.add('hidden'); $('settings').classList.remove('hidden');
+  $('btnSettings').classList.add('hidden');
+  var av = $('setPhotoAv');
+  var p = photoUrl(me);
+  av.innerHTML = p ? '<img src="'+p+'" alt="">' : esc(me.name.charAt(0));
+  av.style.background = me.color || '#229ED9';
+  $('setName').value = me.name || '';
+  $('setPhone').value = me.phone || '';
+  $('setNotif').checked = notifOn();
+  $('setSound').checked = soundOn();
+  $('setVolume').value = Math.round(soundVol() * 100);
+  updatePushStatus(); updateBatteryStatus();
+  $('setMgmtWrap').classList.toggle('hidden', me.role !== 'owner');
+}
+$('setBack').onclick = function(){ hideSettings(); };
+$('setNotif').onchange = function(){ localStorage.setItem('fc_notify', $('setNotif').checked ? '1' : '0'); };
+$('setSound').onchange = function(){ localStorage.setItem('fc_sound', $('setSound').checked ? '1' : '0'); };
+$('setVolume').oninput = function(){ localStorage.setItem('fc_volume', $('setVolume').value); };
+$('setTestSound').onclick = function(){ playTing(); };
+function batteryPlugin(){
+  try { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Battery; } catch(e){ return null; }
+}
+function updatePushStatus(){
+  var el = $('pushStatus'); if (!el) return;
+  var LN = localNotifPlugin(), PN = pushPlugin();
+  if (LN || PN) el.textContent = 'Phone notifications: ' + (PN ? 'push ready' : 'on-device only') + ' (tap the button above to allow)';
+  else if ('Notification' in window) el.textContent = 'Phone notifications: browser mode';
+  else el.textContent = '';
+}
+function updateBatteryStatus(){
+  var el = $('batteryStatus'); if (!el) return;
+  var B = batteryPlugin();
+  if (!B) { el.textContent = ''; return; }
+  B.isExempt().then(function(r){ el.textContent = r && r.exempt ? 'Battery optimization is off for Bondhon Chat - notifications can arrive when the app is closed.' : 'Battery optimization is on - tap the button above to allow notifications when the app is closed.'; }).catch(function(){ el.textContent = ''; });
+}
+$('setEnableNotif').onclick = function(){
+  var LN = localNotifPlugin();
+  if (LN) {
+    // Real Android permission (Android 13+). The Web Notification API
+    // does not exist in a WebView, so the old check always said
+    // "Notifications are not supported on this phone."
+    LN.requestPermissions().then(function(r){
+      var g = r && r.display === 'granted';
+      if (g) { localStorage.setItem('fc_notify', '1'); $('setNotif').checked = true; setupPush(); }
+      alert(g ? 'Phone notifications are on.' : 'Notification permission: ' + (r && r.display));
+      updatePushStatus();
+    }).catch(function(e){ alert('Could not enable notifications: ' + (e.message || e)); });
+    return;
+  }
+  if ('Notification' in window) {
+    Notification.requestPermission().then(function(p){
+      if (p === 'granted') { localStorage.setItem('fc_notify', '1'); $('setNotif').checked = true; }
+      alert(p === 'granted' ? 'Phone notifications are on.' : 'Notification permission: ' + p);
+    });
+    return;
+  }
+  alert('Notifications are not supported on this phone.');
+};
+$('setBattery').onclick = function(){
+  var B = batteryPlugin();
+  if (!B) { alert('Battery settings are not available on this phone. Open Android Settings > Apps > Bondhon Chat > Battery and turn off battery optimization.'); return; }
+  B.requestExemption().then(function(){ setTimeout(updateBatteryStatus, 1000); }).catch(function(e){ alert('Could not open battery settings: ' + (e.message || e)); });
+};
+$('setSaveProfile').onclick = function(){
+  var name = $('setName').value.trim(), phone = $('setPhone').value.trim();
+  if (!name) { alert('Enter your name'); return; }
+  api('/api/profile', 'POST', { name: name, phone: phone }).then(function(d){ me = d.user; alert('Profile saved.'); pollNow(); openSettings(); }).catch(function(e){ alert(e.message); });
+};
+$('setChangePass').onclick = function(){
+  var cur = $('setCurPass').value, nw = $('setNewPass').value;
+  if (!cur || !nw) { alert('Enter your current and new password'); return; }
+  api('/api/password', 'POST', { current: cur, next: nw }).then(function(){ $('setCurPass').value=''; $('setNewPass').value=''; alert('Password changed.'); }).catch(function(e){ alert(e.message); });
+};
+$('setLogout').onclick = logout;
+$('setMgmt').onclick = function(){ location.hash = '#management'; showAdmin(); };
+function downscalePhoto(file, cb){
+  var img = new Image();
+  var url = URL.createObjectURL(file);
+  img.onload = function(){
+    var s = Math.min(1, 256 / Math.max(img.width, img.height));
+    var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    URL.revokeObjectURL(url);
+    cb(c.toDataURL('image/jpeg', 0.8));
+  };
+  img.onerror = function(){ URL.revokeObjectURL(url); alert('Could not read that photo.'); };
+  img.src = url;
+}
+function uploadPhoto(file){
+  if (!file) return;
+  downscalePhoto(file, function(dataUrl){
+    api('/api/photo', 'POST', { photo: dataUrl }).then(function(d){ me = d.user; alert('Photo updated.'); pollNow(); openSettings(); }).catch(function(e){ alert(e.message); });
+  });
+}
+$('setPhotoGallery').onclick = function(){ $('fileGallery').click(); };
+$('setPhotoCamera').onclick = function(){ $('fileCamera').click(); };
+$('fileGallery').onchange = function(){ uploadPhoto(this.files[0]); this.value=''; };
+$('fileCamera').onchange = function(){ uploadPhoto(this.files[0]); this.value=''; };
+$('setPhotoRemove').onclick = function(){
+  if (!confirm('Remove your profile photo?')) return;
+  api('/api/photo', 'POST', { remove: true }).then(function(d){ me = d.user; alert('Photo removed.'); pollNow(); openSettings(); }).catch(function(e){ alert(e.message); });
+};
+function showAdmin(){
+  $('auth').classList.add('hidden'); $('main').classList.add('hidden'); $('settings').classList.add('hidden'); $('admin').classList.remove('hidden');
+  $('btnSettings').classList.add('hidden'); $('btnLogout').classList.remove('hidden');
+  api('/api/admin').then(function(d){
+    var h = '<h2>Management - Bondhon Chat</h2><p style="color:#666;font-size:13px">Only the Owner can see this. There is no link to this page inside the main app - it only opens with the #management link.</p>';
+    h += '<h3 style="margin-top:16px">Group name</h3><input id="admGroup" value="' + esc(d.groupName) + '" style="width:260px"> <button class="btn-blue" id="admRename">Change</button>';
+    if (d.recoveries && d.recoveries.length) {
+      h += '<h3 style="margin-top:20px">Password Recovery Requests (' + d.recoveries.length + ')</h3><p style="color:#666;font-size:13px;line-height:1.6">These members forgot their password. Reset it and tell them the new temporary password - they log in with it and change it in Settings. No email is sent.</p><table><tr><th>Name</th><th>Email/Phone</th><th>Requested</th><th>Action</th></tr>';
+      d.recoveries.forEach(function(r){
+        h += '<tr><td>' + esc(r.name) + '</td><td>' + esc(r.login) + '</td><td>' + new Date(r.createdAt).toLocaleString('en-GB') + '</td><td><button class="btn-blue" data-act="resetpw" data-id="' + r.userId + '">Reset Password</button> <button class="btn-grey" data-act="dismissrec" data-id="' + r.id + '">Dismiss</button></td></tr>';
+      });
+      h += '</table>';
+    }
+    h += '<h3 style="margin-top:20px">Members (' + d.users.length + ' people)</h3><table><tr><th>Name</th><th>Email/Phone</th><th>Role</th><th>Last login</th><th>Action</th></tr>';
+    d.users.forEach(function(u){
+      h += '<tr><td>' + esc(u.name) + '</td><td>' + esc(u.login) + (u.phone ? '<br>' + esc(u.phone) : '') + '</td><td>' + (u.role === 'owner' ? 'Owner' : 'Member') + (u.blocked ? ' - Blocked' : '') + '</td><td>' + (u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('en-GB') : '-') + '</td><td>' + (u.id === me.id ? '<span style="color:#888;font-size:12px">Use Settings to change your own password</span>' : (u.blocked ? '<button class="btn-blue" data-act="unblock" data-id="' + u.id + '">Unblock</button>' : '<button class="btn-grey" data-act="block" data-id="' + u.id + '">Block</button>') + ' <button class="btn-blue" data-act="resetpw" data-id="' + u.id + '">Reset Password</button> <button class="btn-red" data-act="remove" data-id="' + u.id + '">Remove</button>') + '</td></tr>';
+    });
+    h += '</table>';
+    h += '<h3>All messages (' + d.totalMessages + ' - history is permanent)</h3><table><tr><th>Time</th><th>Chat</th><th>Name</th><th>Message</th><th></th></tr>';
+    d.messages.forEach(function(m){
+      var txt = m.deleted ? '<i>Deleted</i>' : (m.kind === 'voice' ? '🎤 Voice message (' + fmtDur(m.duration) + ')' : esc(m.text));
+      h += '<tr><td>' + new Date(m.createdAt).toLocaleString('en-GB') + '</td><td>' + esc(m.chatId) + '</td><td>' + esc(m.senderName) + '</td><td>' + txt + '</td><td>' + (m.deleted ? '' : '<button class="btn-red" data-act="delmsg" data-id="' + m.id + '" data-chat="' + m.chatId + '">Delete</button>') + '</td></tr>';
+    });
+    h += '</table><h3>Login history</h3><table><tr><th>Time</th><th>Name</th><th>Email/Phone</th><th>Type</th></tr>';
+    d.logins.forEach(function(l){ h += '<tr><td>' + new Date(l.at).toLocaleString('en-GB') + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.login) + '</td><td>' + esc(l.via) + '</td></tr>'; });
+    h += '</table><p style="margin-top:16px"><button class="btn-grey" id="admBack">Back to chat</button></p>';
+    $('admin').innerHTML = h;
+    $('admBack').onclick = function(){ location.hash = ''; showMain(); };
+    $('admRename').onclick = function(){ api('/api/admin', 'POST', { action: 'renameGroup', groupName: $('admGroup').value }).then(function(){ alert('Group name changed'); showAdmin(); }).catch(function(e){ alert(e.message); }); };
+    document.querySelectorAll('[data-act]').forEach(function(el){
+      el.onclick = function(){
+        var act = el.getAttribute('data-act'), id = el.getAttribute('data-id');
+        if (act === 'resetpw') {
+          if (!confirm('Reset this member\'s password? They will be logged out everywhere and must log in with the new temporary password.')) return;
+          api('/api/admin', 'POST', { action: 'resetPassword', userId: id }).then(function(d){
+            alert('New temporary password for ' + d.name + ': ' + d.tempPassword + '\n\nTell them this password. They should log in with it and change it in Settings.');
+            showAdmin();
+          }).catch(function(e){ alert(e.message); });
+          return;
+        }
+        if (act === 'dismissrec') {
+          api('/api/admin', 'POST', { action: 'dismissRecovery', recoveryId: id }).then(showAdmin).catch(function(e){ alert(e.message); });
+          return;
+        }
+        if ((act === 'remove' || act === 'block') && !confirm('Are you sure?')) return;
+        var body = { action: act, userId: id };
+        if (act === 'delmsg') body = { action: 'deleteMessage', messageId: id, chatId: el.getAttribute('data-chat') };
+        api('/api/admin', 'POST', body).then(showAdmin).catch(function(e){ alert(e.message); });
+      };
+    });
+  }).catch(function(e){ $('admin').innerHTML = '<h2>Management</h2><p style="color:#d32f2f">' + esc(e.message) + '</p><p><button class="btn-grey" onclick="location.hash=\'\';location.reload()">Back to chat</button></p>'; });
+}
+$('btnSend').onclick = sendMsg;
+$('inMsg').addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+});
+$('inMsg').addEventListener('input', function(){
+  var now = Date.now();
+  if (now - lastTypingSent > 3000) { lastTypingSent = now; api('/api/typing', 'POST', { chatId: chatId, typing: true }).catch(function(){}); }
+});
+function sendMsg(){
+  if (!chatId) return;
+  var t = $('inMsg').value.trim();
+  if (!t) return;
+  $('inMsg').value = '';
+  var tmp = { id: 'tmp-' + Date.now(), chatId: chatId, senderId: me.id, senderName: me.name, text: t, createdAt: Date.now(), deleted: false, deliveredTo: [], seenBy: {}, seenAt: {}, pending: true };
+  messages.push(tmp); renderMsgs();
+  api('/api/typing', 'POST', { chatId: chatId, typing: false }).catch(function(){});
+  api('/api/messages', 'POST', { chatId: chatId, text: t }).then(function(){ pollNow(); }).catch(function(e){ messages = messages.filter(function(m){ return m.id !== tmp.id; }); renderMsgs(); showToast(e.message || 'Could not send. Tap Send to try again.'); $('inMsg').value = t; });
+}
+$('emojis').innerHTML = EMOJIS.map(function(e){ return '<span>' + e + '</span>'; }).join('');
+document.querySelectorAll('#emojis span').forEach(function(el){ el.onclick = function(){ $('inMsg').value += el.textContent; $('inMsg').focus(); }; });
+
+// ---------- Audio unlock (first tap warms up sound so later rings/tings play) ----------
+var audioWarmed = false;
+function unlockAudio(){
+  try {
+    if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ringCtx.state === 'suspended') ringCtx.resume();
+  } catch(e){}
+  if (!audioWarmed) {
+    audioWarmed = true;
+    try {
+      var a = $('ringAudio'); a.volume = 0.01;
+      var p = a.play(); if (p && p.then) p.then(function(){ a.pause(); a.currentTime = 0; }).catch(function(){});
+    } catch(e){}
+  }
+}
+document.addEventListener('pointerdown', unlockAudio);
+document.addEventListener('touchstart', unlockAudio);
+// ---------- Voice messages (hold mic to record) ----------
+var rec = null;
+function startRec(){
+  if (rec) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('Voice messages are not supported on this phone.'); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream){
+    var mr;
+    // Pick the first mime type this phone actually supports, and record at
+    // 32 kbps so a 60s message stays small (~240 KB) on slow networks.
+    var cand = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/ogg'];
+    var picked = null;
+    try {
+      for (var i = 0; i < cand.length; i++) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(cand[i])) { picked = cand[i]; break; }
+      }
+      mr = new MediaRecorder(stream, picked ? { mimeType: picked, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 });
+    }
+    catch(e1){ try { mr = new MediaRecorder(stream); } catch(e2){ alert('Voice recording is not supported on this phone.'); stream.getTracks().forEach(function(t){ t.stop(); }); return; } }
+    var chunks = [];
+    mr.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    rec = { mr: mr, stream: stream, chunks: chunks, startedAt: Date.now(), timer: null };
+    mr.start(250);
+    $('recBar').classList.remove('hidden'); $('composer').classList.add('hidden');
+    $('btnVoiceMsg').classList.add('rec');
+    $('recText').textContent = 'Recording 0:00';
+    rec.timer = setInterval(function(){
+      if (!rec) return;
+      var s = Math.floor((Date.now() - rec.startedAt) / 1000);
+      $('recText').textContent = 'Recording ' + fmtDur(s);
+      if (s >= 60) finishRec(true);
+    }, 500);
+  }).catch(function(e){ alert('Microphone is off. Allow Microphone permission for Bondhon Chat in Settings, then try again. (' + e.name + ')'); });
+}
+function cancelRec(){
+  if (!rec) return;
+  var r = rec; rec = null; clearInterval(r.timer);
+  try { r.mr.onstop = function(){}; r.mr.stop(); } catch(e){}
+  r.stream.getTracks().forEach(function(t){ t.stop(); });
+  $('recBar').classList.add('hidden'); $('composer').classList.remove('hidden');
+  $('btnVoiceMsg').classList.remove('rec');
+}
+function finishRec(send){
+  if (!rec) return;
+  var r = rec; rec = null; clearInterval(r.timer);
+  var dur = Math.floor((Date.now() - r.startedAt) / 1000);
+  $('recBar').classList.add('hidden'); $('composer').classList.remove('hidden');
+  $('btnVoiceMsg').classList.remove('rec');
+  r.mr.onstop = function(){
+    r.stream.getTracks().forEach(function(t){ t.stop(); });
+    if (!send) return;
+    if (dur < 1) { showToast('Recording too short'); return; }
+    if (!r.chunks.length) { showToast('Nothing was recorded. Try again.'); return; }
+    var blob = new Blob(r.chunks, { type: r.mr.mimeType || 'audio/webm' });
+    if (!blob.size) { showToast('Nothing was recorded. Try again.'); return; }
+    sendVoice(blob, dur);
+  };
+  try { r.mr.stop(); } catch(e){}
+}
+function sendVoice(blob, dur){
+  var url = URL.createObjectURL(blob);
+  var tmp = { id: 'tmp-v-' + Date.now(), chatId: chatId, senderId: me.id, senderName: me.name, kind: 'voice', audioId: '', duration: dur, text: '', createdAt: Date.now(), deleted: false, deliveredTo: [], seenBy: {}, seenAt: {}, pending: true, pendingLocal: true, _blobUrl: url, _blob: blob };
+  messages.push(tmp); renderMsgs();
+  var rd = new FileReader();
+  rd.onload = function(){
+    // Rebuild a clean data URL: the server accepts the mime type with or
+    // without codec parameters, but a clean one is smaller and unambiguous.
+    var dataUrl = String(rd.result || '');
+    var comma = dataUrl.indexOf(',');
+    var b64 = comma >= 0 ? dataUrl.slice(comma + 1) : '';
+    var cleanMime = (blob.type || 'audio/webm').split(';')[0] || 'audio/webm';
+    if (b64.length > 1400000) { failVoice(tmp, 'Voice message is too large. Try a shorter one.'); return; }
+    api('/api/voice', 'POST', { chatId: chatId, audio: 'data:' + cleanMime + ';base64,' + b64, mime: cleanMime, duration: dur }).then(function(){ pollNow(); }).catch(function(e){
+      failVoice(tmp, e.message || 'Could not send the audio. Tap the message to try again.');
+    });
+  };
+  rd.onerror = function(){ failVoice(tmp, 'Could not read the recording. Try again.'); };
+  rd.readAsDataURL(blob);
+}
+// A failed voice message stays in the chat, tappable to retry - it never
+// silently disappears the way the old "Could not send the audio" alert did.
+function failVoice(tmp, msg){
+  tmp.failed = true; tmp.pending = false;
+  renderMsgs();
+  showToast(msg);
+  var el = document.querySelector('[data-mid="' + tmp.id + '"]');
+  if (el) el.title = 'Tap to retry sending';
+}
+document.addEventListener('click', function(ev){
+  var t = ev.target && ev.target.closest ? ev.target.closest('[data-mid]') : null;
+  if (!t) return;
+  var m = messages.find(function(x){ return x.id === t.getAttribute('data-mid'); });
+  if (m && m.failed && m._blob) {
+    var blob = m._blob, dur = m.duration;
+    messages = messages.filter(function(x){ return x.id !== m.id; });
+    renderMsgs(); sendVoice(blob, dur);
+  }
+});
+var curVoice = null;
+function stopVoice(){ if (curVoice) { try { curVoice.audio.pause(); } catch(e){} if (curVoice.btn) curVoice.btn.textContent = '▶'; curVoice = null; } }
+function playVoice(el){
+  var mid = el.getAttribute('data-mid');
+  if (curVoice && curVoice.mid === mid) {
+    if (curVoice.audio.paused) { curVoice.audio.play(); el.textContent = '⏸'; }
+    else { curVoice.audio.pause(); el.textContent = '▶'; }
+    return;
+  }
+  stopVoice();
+  var done = function(url){
+    var a = new Audio(url);
+    a.onended = function(){ el.textContent = '▶'; if (curVoice && curVoice.mid === mid) curVoice = null; };
+    curVoice = { audio: a, mid: mid, btn: el };
+    el.textContent = '⏸';
+    a.play().catch(function(){ alert('Could not play this voice message.'); el.textContent = '▶'; });
+  };
+  if (el.getAttribute('data-local') === '1') {
+    var m = messages.find(function(x){ return x.id === mid; });
+    if (m && m._blobUrl) done(m._blobUrl);
+    return;
+  }
+  var aid = el.getAttribute('data-audio');
+  if (!aid) return;
+  fetch(API + '/api/audio?id=' + encodeURIComponent(aid), { headers: { 'Authorization': 'Bearer ' + token } }).then(function(r){ if (!r.ok) throw new Error('Audio not found'); return r.blob(); }).then(function(b){ done(URL.createObjectURL(b)); }).catch(function(){ alert('Could not play this voice message.'); });
+}
+$('btnVoiceMsg').addEventListener('pointerdown', function(e){ e.preventDefault(); startRec(); });
+$('btnVoiceMsg').addEventListener('pointerup', function(e){ e.preventDefault(); finishRec(true); });
+$('btnVoiceMsg').addEventListener('pointerleave', function(){ if (rec) finishRec(true); });
+$('btnVoiceMsg').addEventListener('pointercancel', function(){ cancelRec(); });
+$('btnVoiceMsg').addEventListener('contextmenu', function(e){ e.preventDefault(); });
+$('recCancel').onclick = function(){ cancelRec(); };
+$('recSend').onclick = function(){ finishRec(true); };
+// ---------- 1-to-1 Voice + Video calls (WebRTC peer-to-peer) ----------
+var SVG_MIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
+var SVG_MIC_OFF = SVG_MIC.replace('</svg>', '<line x1="2" y1="2" x2="22" y2="22"/></svg>');
+var SVG_CAM = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>';
+var SVG_CAM_OFF = SVG_CAM.replace('</svg>', '<line x1="2" y1="2" x2="22" y2="22"/></svg>');
+var call = null;
+var RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+var ringCtx = null, ringTimer = null, ringVib = null, toastTimer = null;
+function peerUser(){ return users.find(function(x){ return dmId(x.id) === chatId; }); }
+function updateCallBtns(){ var dm = !!chatId && !isGroup(chatId) && !!peerUser(); $('callBtns').classList.toggle('hidden', !dm); }
+function showToast(msg){
+  var t = $('toast'); if (t) t.remove();
+  var d = document.createElement('div'); d.id = 'toast'; d.textContent = msg; document.body.appendChild(d);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ var x = $('toast'); if (x) x.remove(); }, 4000);
+}
+function beep(){
+  if (!ringCtx) return;
+  try {
+    if (ringCtx.state !== 'running') return;
+    var o = ringCtx.createOscillator(), g = ringCtx.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(ringCtx.destination);
+    g.gain.setValueAtTime(0.12 * soundVol() + 0.01, ringCtx.currentTime);
+    o.start(); o.stop(ringCtx.currentTime + 0.35);
+  } catch(e){}
+}
+function startRing(){
+  stopRing();
+  if (!notifOn()) return;
+  try { if (navigator.vibrate) navigator.vibrate([500, 250, 500, 250, 500]); ringVib = setInterval(function(){ if (navigator.vibrate) navigator.vibrate([500, 250, 500]); }, 2000); } catch(e){}
+  try {
+    var a = $('ringAudio'); a.volume = soundVol();
+    var p = a.play();
+    if (p && p.catch) p.catch(function(){ try { if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)(); if (ringCtx.state === 'suspended') ringCtx.resume(); beep(); ringTimer = setInterval(beep, 1000); } catch(e2){} });
+  } catch(e){ try { if (!ringCtx) ringCtx = new (window.AudioContext || window.webkitAudioContext)(); beep(); ringTimer = setInterval(beep, 1000); } catch(e2){} }
+}
+function stopRing(){
+  if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+  if (ringVib) { clearInterval(ringVib); ringVib = null; }
+  try { if (navigator.vibrate) navigator.vibrate(0); } catch(e){}
+  try { var a = $('ringAudio'); a.pause(); a.currentTime = 0; } catch(e){}
+}
+function showCallUI(state, name, kind){
+  $('callOverlay').classList.remove('hidden');
+  var av = $('callAvatar');
+  var p = '';
+  if (call && call.peerId) { var u = users.find(function(x){ return x.id === call.peerId; }); if (u) p = photoUrl(u); }
+  av.innerHTML = p ? '<img src="' + p + '" alt="">' : esc((name || '?').charAt(0));
+  $('callName').textContent = name || '';
+  $('callState').textContent = state === 'calling' ? 'Calling...' : state === 'incoming' ? 'Incoming call - ' + (kind === 'video' ? 'Video call' : 'Voice call') : state === 'in-call' ? (kind === 'video' ? 'Video call in progress' : 'Voice call in progress') : '';
+  $('incomingBtns').classList.toggle('hidden', state !== 'incoming');
+  $('callBtnsRow').classList.toggle('hidden', state === 'incoming');
+  $('btnMic').innerHTML = SVG_MIC; $('btnCam').innerHTML = SVG_CAM;
+  $('btnCam').classList.toggle('hidden', kind !== 'video');
+  $('remoteVideo').classList.toggle('hidden', kind !== 'video');
+  $('localVideo').classList.toggle('hidden', kind !== 'video');
+}
+function hideCallUI(){ $('callOverlay').classList.add('hidden'); $('callTimer').textContent = ''; var rv = $('remoteVideo'); if (rv.srcObject) { rv.srcObject.getTracks().forEach(function(t){ t.stop(); }); rv.srcObject = null; } var ra = $('remoteAudio'); if (ra.srcObject) { ra.srcObject = null; } var lv = $('localVideo'); if (lv.srcObject) lv.srcObject = null; }
+function attachRemote(stream){
+  if (!call) return;
+  if (call.kind === 'video') { $('remoteVideo').srcObject = stream; } else { $('remoteAudio').srcObject = stream; }
+}
+function startCallTimer(){
+  if (!call) return;
+  var t0 = Date.now();
+  if (call.timer) clearInterval(call.timer);
+  call.timer = setInterval(function(){ if (!call) return; var s = Math.floor((Date.now() - t0) / 1000); $('callTimer').textContent = ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }, 1000);
+}
+// getUserMedia with a fallback chain: a phone that refuses the 640x480
+// camera (or has no usable camera) still gets a call - as audio - instead
+// of failing with "Microphone/Camera did not start".
+function getMediaForCall(kind){
+  var attempts = [];
+  if (kind === 'video') {
+    attempts.push({ audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' } });
+    attempts.push({ audio: true, video: true });
+  }
+  attempts.push({ audio: true, video: false });
+  function attempt(i){
+    return navigator.mediaDevices.getUserMedia(attempts[i]).then(function(stream){
+      var hasVideo = stream.getVideoTracks().length > 0;
+      return { stream: stream, kind: (kind === 'video' && hasVideo) ? 'video' : 'voice', downgraded: kind === 'video' && !hasVideo };
+    }).catch(function(e){
+      if (i + 1 < attempts.length) return attempt(i + 1);
+      throw e;
+    });
+  }
+  return attempt(0);
+}
+function startCall(kind){
+  var peer = peerUser();
+  if (!peer) { alert('Voice and video calls are 1-to-1 - open someone from the member list.'); return; }
+  if (call) { alert('A call is already in progress'); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('This phone/browser does not support calls.'); return; }
+  getMediaForCall(kind).then(function(res){
+    var stream = res.stream;
+    var pc = new RTCPeerConnection(RTC_CFG);
+    stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+    pc.onicecandidate = function(e){ if (e.candidate) api('/api/call', 'POST', { action: 'ice', toUserId: peer.id, candidate: e.candidate.toJSON() }).catch(function(){}); };
+    pc.ontrack = function(e){ attachRemote(e.streams[0]); };
+    call = { pc: pc, stream: stream, kind: res.kind, peerId: peer.id, peerName: peer.name, isCaller: true, state: 'calling', appliedCallee: 0, startedAt: Date.now() };
+    if (res.kind === 'video') { $('localVideo').srcObject = stream; try { var p = $('localVideo').play(); if (p && p.catch) p.catch(function(){}); } catch(e){} }
+    showCallUI('calling', peer.name, res.kind); startRing();
+    if (res.downgraded) showToast('Camera is not available - calling as a voice call.');
+    pc.createOffer().then(function(o){ return pc.setLocalDescription(o); }).then(function(){
+      return api('/api/call', 'POST', { action: 'offer', toUserId: peer.id, kind: res.kind, sdp: pc.localDescription.toJSON() });
+    }).catch(function(e){ endCall(true); alert('Call did not start: ' + e.message); });
+    call.timeout = setTimeout(function(){ if (call && call.state === 'calling') { endCall(false, 'No answer'); } }, 60000);
+  }).catch(function(e){
+    alert('Microphone did not start. Allow Microphone permission for Bondhon Chat in Settings, then try again. (' + e.name + ')');
+  });
+}
+function answerCall(){
+  var c = call; if (!c || c.state !== 'ringing-in') return;
+  stopRing();
+  getMediaForCall(c.kind).then(function(res){
+    var stream = res.stream;
+    var pc = new RTCPeerConnection(RTC_CFG);
+    stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+    pc.onicecandidate = function(e){ if (e.candidate) api('/api/call', 'POST', { action: 'ice', toUserId: c.peerId, candidate: e.candidate.toJSON() }).catch(function(){}); };
+    pc.ontrack = function(e){ attachRemote(e.streams[0]); };
+    c.pc = pc; c.stream = stream;
+    if (res.downgraded) { c.kind = 'voice'; showToast('Camera is not available - answering as a voice call.'); }
+    if (c.kind === 'video') { $('localVideo').srcObject = stream; try { var p = $('localVideo').play(); if (p && p.catch) p.catch(function(){}); } catch(e){} }
+    pc.setRemoteDescription(new RTCSessionDescription(c.offer)).then(function(){ return pc.createAnswer(); }).then(function(a){ return pc.setLocalDescription(a); }).then(function(){
+      return api('/api/call', 'POST', { action: 'answer', toUserId: c.peerId, sdp: pc.localDescription.toJSON() });
+    }).then(function(){ cancelLocalNotif(incomingCallNotifId); incomingCallNotifId = 0; c.state = 'in-call'; showCallUI('in-call', c.peerName, c.kind); startCallTimer(); }).catch(function(e){ endCall(true, 'Could not answer the call: ' + e.message); });
+  }).catch(function(e){
+    api('/api/call', 'POST', { action: 'reject', toUserId: c.peerId }).catch(function(){});
+    endCall(true); alert('Microphone did not start. Allow Microphone permission in Settings. (' + e.name + ')');
+  });
+}
+function endCall(silent, msg){
+  stopRing();
+  cancelLocalNotif(incomingCallNotifId); incomingCallNotifId = 0;
+  if (call) {
+    if (call.timeout) clearTimeout(call.timeout);
+    if (call.timer) clearInterval(call.timer);
+    try{ if (call.pc) call.pc.close(); }catch(e){}
+    try{ if (call.stream) call.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){}
+    var wasActive = (call.state === 'in-call' || call.state === 'calling');
+    var pid = call.peerId;
+    call = null;
+    if (!silent && wasActive && pid) api('/api/call', 'POST', { action: 'end', toUserId: pid }).catch(function(){});
+  }
+  hideCallUI();
+  if (msg) showToast(msg);
+}
+function handleCallSignal(c){
+  if (!c) return;
+  var isCaller = c.from === me.id, isCallee = c.to === me.id;
+  if (c.state === 'ringing' && isCallee && !call) {
+    call = { kind: c.kind, peerId: c.from, peerName: c.fromName, isCaller: false, state: 'ringing-in', appliedCaller: 0, offer: c.offer };
+    // The incoming-call screen is full-screen by itself - do not yank the
+    // user out of the chat list or another chat to show it.
+    showCallUI('incoming', c.fromName, c.kind); startRing();
+    if (document.hidden) notifyMessage({ senderId: c.from, senderName: c.fromName, kind: 'text', text: (c.kind === 'video' ? '📹 Incoming video call' : '📞 Incoming voice call'), chatId: dmId(c.from), createdAt: Date.now() });
+    return;
+  }
+  if (!call) {
+    if ((c.state === 'ended' || c.state === 'rejected') && isCallee) {
+      var key = c.id + '_' + (c.updatedAt || 0);
+      if (key !== lastMissedCallId && Date.now() - (c.updatedAt || 0) < 120000) {
+        lastMissedCallId = key;
+        showToast('Missed call from ' + (c.fromName || 'someone'));
+      }
+    }
+    return;
+  }
+  if (c.state === 'answered' && isCaller && call.state === 'calling' && call.pc) {
+    clearTimeout(call.timeout); stopRing();
+    call.pc.setRemoteDescription(new RTCSessionDescription(c.answer)).then(function(){
+      // If the callee answered without video (no camera), the call is a
+      // voice call now - switch the UI instead of showing a black video.
+      var ansSdp = (c.answer && c.answer.sdp) || '';
+      if (call.kind === 'video' && ansSdp.indexOf('m=video') < 0) { call.kind = 'voice'; showToast('The other phone has no camera - continuing as a voice call.'); }
+      call.state = 'in-call'; showCallUI('in-call', call.peerName, call.kind); startCallTimer();
+    }).catch(function(){});
+  }
+  if (call.pc) {
+    var remoteIce = isCaller ? (c.calleeIce || []) : (c.callerIce || []);
+    var key = isCaller ? 'appliedCallee' : 'appliedCaller';
+    for (var i = (call[key] || 0); i < remoteIce.length; i++) { try{ call.pc.addIceCandidate(new RTCIceCandidate(remoteIce[i])); }catch(e){} }
+    call[key] = remoteIce.length;
+  }
+  if ((c.state === 'ended' || c.state === 'rejected') && call) {
+    var m = c.state === 'rejected' ? 'Call declined' : 'Call ended';
+    endCall(true, m);
+  }
+}
+$('btnVoiceCall').onclick = function(){ startCall('voice'); };
+$('btnVideoCall').onclick = function(){ startCall('video'); };
+$('btnAnswer').onclick = answerCall;
+$('btnReject').onclick = function(){ if (call) api('/api/call', 'POST', { action: 'reject', toUserId: call.peerId }).catch(function(){}); endCall(true, 'You declined the call'); };
+$('btnEndCall').onclick = function(){ endCall(false, 'Call ended'); };
+$('btnMic').onclick = function(){ if (call && call.stream) { var t = call.stream.getAudioTracks()[0]; if (t) { t.enabled = !t.enabled; $('btnMic').innerHTML = t.enabled ? SVG_MIC : SVG_MIC_OFF; $('btnMic').style.color = t.enabled ? '#222' : '#f44336'; } } };
+$('btnCam').onclick = function(){ if (call && call.stream) { var t = call.stream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; $('btnCam').innerHTML = t.enabled ? SVG_CAM : SVG_CAM_OFF; $('btnCam').style.color = t.enabled ? '#222' : '#f44336'; } } };
+// boot
+// Wake the database as soon as the app opens (Neon free tier sleeps after
+// a few idle minutes). By the time the user has typed name/phone/password
+// the server is warm, so Create Account does not hang on "Please wait...".
+(function warmUp(){
+  var el = $('srvStatus');
+  fetch(API + '/api/ping').then(function(r){ return r.json(); }).then(function(j){
+    if (el) { el.textContent = (j && j.ok) ? 'Connected to server' : 'Server is waking up - if sign-up fails, wait a few seconds and try again.'; el.style.color = (j && j.ok) ? '#2e7d32' : '#b26a00'; }
+  }).catch(function(){
+    if (el) { el.textContent = 'Server is waking up - if sign-up fails, wait a few seconds and try again.'; el.style.color = '#b26a00'; }
+  });
+})();
+if (token) {
+  api('/api/me').then(function(d){
+    me = d.user;
+    if (location.hash === '#management' && me.role === 'owner') showAdmin(); else showMain();
+  }).catch(function(e){
+    // Do NOT clear the token here: a slow first request (Neon waking up
+    // after idle) is not a bad login. Clearing it left the app on a blank
+    // screen with no way forward. Keep the login form visible with a hint.
+    var el = $('srvStatus');
+    if (el) { el.textContent = 'Could not reach the server. Check your internet and tap Log In to retry.'; el.style.color = '#b26a00'; }
+  });
+}
+</script>
+</body>
+</html>

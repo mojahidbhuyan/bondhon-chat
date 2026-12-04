@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Environment / secrets - NEVER commit these
+.env*
+!.env.example
+*.key
+*.pem
+*.jks
+*.keystore
+google-services.json
+*service-account*.json
+
+# Vercel
+.vercel
+
+# Capacitor / Android build outputs
+capacitor/www/
+capacitor/node_modules/
+capacitor/android/.gradle/
+capacitor/android/app/build/
+capacitor/android/build/
+capacitor/android/capacitor-cordova-android-plugins/build/
+capacitor/android/app/src/main/assets/
+*.apk
+
+# Local toolchains and logs
+toolchain-dl/
+logs/
+
+# OS
+.DS_Store
