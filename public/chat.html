@@ -229,7 +229,7 @@ header button:hover{background:rgba(255,255,255,.32)}
     <h3>Privacy</h3>
     <p class="note">Bondhon Chat is a private chat for people you know. Only people who register in this app can see your messages. Nobody outside the group can join or read your chats.</p>
     <h3>About Bondhon Chat</h3>
-    <p class="note">Bondhon Chat v1.6 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
+    <p class="note">Bondhon Chat v1.7 - Private chat for people you know.<br>Messages, voice messages, voice and video calls.<br>Chat history stays forever.</p>
     <div id="setMgmtWrap" class="hidden"><h3>Management</h3><button class="act" id="setMgmt">Open Management</button></div>
     <div style="margin-top:24px"><button class="act red" id="setLogout">Logout</button></div>
   </div>
@@ -750,14 +750,22 @@ function logout(){
 }
 // Log In / Create Account: never hangs on "Please wait...".
 // - authBusy blocks double submits (button tap + Enter key both call here).
+// - v1.7: Log In WAITS for the database warm-up before sending the
+//   login request. The old code fired one ping at boot and never retried
+//   it, so a user who tapped Log In while Neon was still waking (or while
+//   the phone's first connection was still slow) hit a cold server and
+//   the 15s timeout fired twice. Now the ping repeats every 60s while
+//   the auth screen is open (the DB stays warm), and the login request
+//   only goes out once a ping has succeeded (or after 25s at most).
 // - A status line under the button shows what is happening while Neon
-//   wakes up, so it never LOOKS stuck: "Waking up server..." then
-//   "Still trying...". The api() call itself retries once on a network
-//   failure (15s per attempt for auth).
-// - A 45s watchdog always ends the attempt, even if fetch + AbortController
-//   misbehave in this WebView and the request never settles: the button
-//   comes back and the user can tap Log In again. A late success still
-//   logs the user in (the .then below runs whenever it resolves).
+//   wakes up: "Waking up server..." then "Still trying...". The api()
+//   call retries once on a network failure (30s per attempt for auth,
+//   up from 15s - a slow first mobile connection fits in one attempt).
+// - A 90s watchdog always ends the attempt, even if fetch +
+//   AbortController misbehave in this WebView and the request never
+//   settles: the button comes back and the user can tap Log In again.
+//   A late success still logs the user in (the .then below runs
+//   whenever it resolves). A failed login never clears the token.
 var authBusy = false, authSeq = 0;
 function doAuth(isReg){
   if (authBusy) return;
@@ -783,8 +791,15 @@ function doAuth(isReg){
     $('authErr').textContent = 'Server is taking too long. Please tap Log In to try again.';
     $('btnGo').textContent = isReg ? 'Create Account' : 'Log In'; $('btnGo').disabled = false;
     if (statusEl) statusEl.textContent = 'Server did not respond - tap Log In to retry.';
-  }, 45000);
-  api(isReg ? '/api/auth/register' : '/api/auth/login', 'POST', { name: name, login: login, password: pass }, { timeoutMs: 15000 }).then(function(d){
+  }, 90000);
+  var warmWait;
+  if (warmState === 'ok') { warmWait = Promise.resolve(); }
+  else {
+    if (statusEl) statusEl.textContent = 'Waking up server - please wait a few seconds...';
+    warmWait = Promise.race([doPing(), new Promise(function(res){ setTimeout(res, 25000); })]);
+  }
+  warmWait.then(function(){
+  api(isReg ? '/api/auth/register' : '/api/auth/login', 'POST', { name: name, login: login, password: pass }, { timeoutMs: 30000 }).then(function(d){
     token = d.token; localStorage.setItem('fc_token', token); me = d.user;
     if (d.isOwner) alert('You are the Owner/Admin. Now the rest of the group can register on their own phones.');
     setupLocalNotif(); setupPush();
@@ -802,6 +817,7 @@ function doAuth(isReg){
     if (mySeq !== authSeq) return;
     authBusy = false;
     $('btnGo').textContent = isReg ? 'Create Account' : 'Log In'; $('btnGo').disabled = false;
+  });
   });
 }
 var isRegMode = false;
@@ -1523,16 +1539,34 @@ $('btnMic').onclick = function(){ if (call && call.stream) { var t = call.stream
 $('btnCam').onclick = function(){ if (call && call.stream) { var t = call.stream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; $('btnCam').innerHTML = t.enabled ? SVG_CAM : SVG_CAM_OFF; $('btnCam').style.color = t.enabled ? '#222' : '#f44336'; } } };
 // boot
 // Wake the database as soon as the app opens (Neon free tier sleeps after
-// a few idle minutes). By the time the user has typed name/phone/password
-// the server is warm, so Create Account does not hang on "Please wait...".
-(function warmUp(){
-  var el = $('srvStatus');
-  fetch(API + '/api/ping').then(function(r){ return r.json(); }).then(function(j){
-    if (el) { el.textContent = (j && j.ok) ? 'Connected to server' : 'Server is waking up - if sign-up fails, wait a few seconds and try again.'; el.style.color = (j && j.ok) ? '#2e7d32' : '#b26a00'; }
+// a few idle minutes) - and keep it warm while the auth screen is open.
+// v1.7: the warm-up is stateful and Log In waits for it. The old code
+// fired one ping at boot and never retried it, so a user who tapped
+// Log In while the database was still waking hit a cold server and the
+// 15s timeout fired twice ("Server is taking too long"). Now the ping
+// repeats every 60s until it succeeds, so the DB is warm by the time
+// the user has typed their password - and doAuth() awaits a successful
+// ping before sending the login request.
+var warmState = 'pending'; // pending | ok | failed
+var warmPromise = null;
+function doPing(){
+  warmPromise = fetch(API + '/api/ping').then(function(r){ return r.json(); }).then(function(j){
+    var el = $('srvStatus');
+    if (j && j.ok) { warmState = 'ok'; if (el) { el.textContent = 'Connected to server'; el.style.color = '#2e7d32'; } }
+    else { warmState = 'failed'; if (el) { el.textContent = 'Server is waking up - if sign-up fails, wait a few seconds and try again.'; el.style.color = '#b26a00'; } }
+    return j;
   }).catch(function(){
+    warmState = 'failed';
+    var el = $('srvStatus');
     if (el) { el.textContent = 'Server is waking up - if sign-up fails, wait a few seconds and try again.'; el.style.color = '#b26a00'; }
   });
-})();
+  return warmPromise;
+}
+doPing();
+setInterval(function(){
+  // Only while logged out: once logged in, normal polling keeps the DB warm.
+  if ((typeof me === 'undefined' || !me) && warmState !== 'ok') doPing();
+}, 60000);
 if (token) {
   api('/api/me').then(function(d){
     me = d.user;
